@@ -1,0 +1,489 @@
+<!--
+  ============================================================
+  Rapporto Cantiere PRO v2.0 — Gestione offline-first cantieri
+  Copyright (c) 2026 Lazzaro Serva - Centola
+  Via Tasso, 28 – 84051 CENTOLA (SA) – Italia
+  http://www.graficaesiti.it/
+  Tutti i diritti riservati – All rights reserved.
+  Vietata riproduzione, modifica e distribuzione senza
+  autorizzazione scritta del titolare del copyright.
+  ============================================================
+-->
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"/>
+<title>Rapporto Cantiere PRO</title>
+
+<!-- Content Security Policy -->
+<meta http-equiv="Content-Security-Policy"
+  content="default-src 'self';
+           script-src 'self' 'unsafe-inline';
+           style-src 'self' 'unsafe-inline';
+           font-src 'self';
+           img-src 'self' data: blob:;
+           media-src 'self' blob:;
+           connect-src 'self' https://rc-licenze.TUO-ACCOUNT.workers.dev;
+           worker-src 'self';
+           manifest-src 'self';
+           frame-ancestors 'none';"/>
+<meta name="referrer" content="no-referrer"/>
+<meta http-equiv="Permissions-Policy"
+  content="microphone=(), camera=(self), geolocation=(self), payment=(), usb=(), bluetooth=()"/>
+<meta http-equiv="X-Frame-Options" content="DENY"/>
+<meta http-equiv="X-Content-Type-Options" content="nosniff"/>
+
+<link rel="manifest" href="manifest.json"/>
+<link rel="icon" href="assets/favicon.ico" sizes="any"/>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png"/>
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16x16.png"/>
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png"/>
+<meta name="theme-color" content="#e65100"/>
+<link rel="stylesheet" href="style.css?v=2.0"/>
+</head>
+<body>
+
+<!-- Splash screen iniziale -->
+<div id="splashScreen" aria-hidden="true">
+  <div class="splash-inner">
+    <img src="assets/icon-512.png" class="splash-icon" alt="Rapporto Cantiere PRO"/>
+    <div class="splash-author">
+      <div>© 2026 Lazzaro Serva - Centola</div>
+      <div>www.graficaesiti.it</div>
+    </div>
+    <div class="splash-title">RAPPORTO CANTIERE PRO</div>
+    <div class="splash-sub">Gestione cantieri offline</div>
+  </div>
+</div>
+
+<!-- Gate di accesso — chiave di attivazione richiesta -->
+<div id="licenseGate" class="hidden" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+  <div class="gate-box">
+    <img src="assets/icon-192.png" class="gate-icon" alt=""/>
+    <div id="gateTitle" class="gate-title">Accesso riservato</div>
+    <p class="gate-sub">Inserisci la chiave di attivazione per usare l'app. Serve una connessione internet solo per questa verifica iniziale.</p>
+    <p class="gate-offline hidden" id="gateOfflineMsg">📡 Nessuna connessione al momento: la chiave non può essere verificata. Riprova quando torni online.</p>
+    <form id="gateForm" autocomplete="off">
+      <input type="text" id="gateKeyInput" class="gate-input" name="gateKey"
+             placeholder="XXXX-XXXX-XXXX-XXXX" autocapitalize="characters"
+             autocomplete="off" spellcheck="false" maxlength="24" inputmode="text"/>
+      <div id="gateMsg" class="gate-msg" role="alert" aria-live="assertive"></div>
+      <button type="submit" class="gate-btn" id="gateSubmitBtn">Sblocca</button>
+    </form>
+    <div class="gate-footer">© 2026 Lazzaro Serva - Centola · www.graficaesiti.it</div>
+  </div>
+</div>
+
+<!-- Banner aggiornamento -->
+<div id="updateBanner" role="status" aria-live="polite">
+  <div class="ub-text">🆕 Nuova versione disponibile<span class="ub-sub">Aggiorna per applicare le novità</span></div>
+  <button class="ub-btn" id="updateNowBtn">Aggiorna</button>
+  <button class="ub-close" id="updateDismissBtn" aria-label="Chiudi">✕</button>
+</div>
+
+<div id="appShell" class="hidden">
+
+<header class="topbar">
+  <img src="assets/icon-192.png" class="app-logo" alt=""/>
+  <div class="app-title">Rapporto Cantiere PRO</div>
+  <span class="cantiere-badge" id="activeCantiereBadge">Nessun cantiere</span>
+  <span class="status-dot" id="statusDot" title="Stato connessione"></span>
+  <button class="icon-btn" id="helpBtn" aria-label="Manuale d'uso">?</button>
+</header>
+
+<main>
+
+  <!-- VIEW: CANTIERI -->
+  <section class="view active" id="view-cantieri">
+    <h2 class="view-title">🏗️ Cantieri</h2>
+    <div id="cantieriList"></div>
+  </section>
+
+  <!-- VIEW: RAPPORTI -->
+  <section class="view" id="view-rapporti">
+    <h2 class="view-title">📋 Rapporti giornalieri</h2>
+    <div id="rapportiNoCantiere" class="empty-state hidden">
+      <span class="es-icon">🏗️</span>
+      Seleziona prima un cantiere nella scheda <strong>Cantieri</strong>.
+    </div>
+    <div id="rapportiWrap" class="hidden">
+      <div class="form-row" style="margin-bottom:12px;">
+        <select id="rapportiMeseFiltro"></select>
+      </div>
+      <div id="rapportiList"></div>
+    </div>
+  </section>
+
+  <!-- VIEW: ANAGRAFICHE -->
+  <section class="view" id="view-anagrafiche">
+    <h2 class="view-title">👷 Anagrafiche</h2>
+    <div class="segmented" id="anagraficaTabs">
+      <button data-tab="operatori" class="active">Operatori</button>
+      <button data-tab="attrezzature">Attrezz./Veicoli</button>
+      <button data-tab="listino">Listino</button>
+    </div>
+    <div id="anagraficaList" style="margin-top:14px;"></div>
+  </section>
+
+  <!-- VIEW: RIEPILOGO -->
+  <section class="view" id="view-riepilogo">
+    <h2 class="view-title">📊 Riepilogo mensile</h2>
+    <div class="form-row" style="margin-bottom:14px;">
+      <select id="riepilogoCantiere"></select>
+      <select id="riepilogoMese"></select>
+    </div>
+    <button class="btn btn-secondary btn-block" id="btnStampaGiornaleMensile" style="margin-bottom:14px;">🖨️ Stampa giornale lavori mensile (PDF)</button>
+    <div id="riepilogoContent"></div>
+  </section>
+
+  <!-- VIEW: IMPOSTAZIONI -->
+  <section class="view" id="view-impostazioni">
+    <h2 class="view-title">⚙️ Impostazioni</h2>
+
+    <h3 class="section-title">📤 Esportazione dati</h3>
+    <div class="card">
+      <p style="font-size:var(--fs-small);color:var(--text2);margin:0 0 10px;">
+        Genera un file JSON con tutti i dati per trasferirli su un altro dispositivo.
+      </p>
+      <button class="btn btn-primary btn-block" id="btnExportFull" style="margin-bottom:8px;">📦 Backup completo (tutti i cantieri)</button>
+      <button class="btn btn-secondary btn-block" id="btnExportActive">📁 Solo cantiere attivo</button>
+    </div>
+
+    <h3 class="section-title">📥 Importazione dati</h3>
+    <div class="card">
+      <p style="font-size:var(--fs-small);color:var(--text2);margin:0 0 10px;">
+        Carica un file JSON esportato da questa app (anche da un altro dispositivo).
+      </p>
+      <button class="btn btn-secondary btn-block" id="btnImportPick">Scegli file JSON…</button>
+      <input type="file" id="importFileInput" accept="application/json" class="file-input-hidden"/>
+    </div>
+
+    <h3 class="section-title">ℹ️ App</h3>
+    <div class="card">
+      <div class="card-row"><span>Versione</span><span class="chip" id="appVersionChip">—</span></div>
+    </div>
+    <div class="card">
+      <p style="font-size:var(--fs-small);color:var(--text2);margin:0 0 10px;">
+        Se dopo un aggiornamento l'app mostra ancora la versione precedente, usa questo pulsante: cancella la cache tecnica e ricarica tutto da zero. <strong>I dati salvati (cantieri, rapporti, anagrafiche) non vengono toccati.</strong>
+      </p>
+      <button class="btn btn-danger btn-block" id="btnHardReset">🧹 Cancella cache e aggiorna versione</button>
+    </div>
+
+    <h3 class="section-title">🔑 Licenza</h3>
+    <div class="card">
+      <div class="card-row"><span>Ragione sociale</span><span class="chip" id="licenseRagioneSocialeChip">—</span></div>
+      <div class="card-row"><span>Referente</span><span class="chip" id="licenseReferenteChip">—</span></div>
+      <div class="card-row"><span>Abilitazione fino al</span><span class="chip" id="licenseExpiryChip">—</span></div>
+      <div class="card-row"><span>Ultima verifica</span><span class="chip" id="licenseLastCheckChip">—</span></div>
+      <p style="font-size:var(--fs-small);color:var(--text2);margin:10px 0;">
+        L'app verifica automaticamente la licenza quando c'è connessione internet. Se l'amministratore ha appena rinnovato la tua chiave e non vuoi aspettare, tocca <strong>"Verifica adesso"</strong>.
+      </p>
+      <button class="btn btn-secondary btn-block" id="btnForceLicenseUpdate">🔄 Verifica adesso</button>
+      <p style="font-size:var(--fs-small);color:var(--text2);margin:14px 0 10px;">
+        Per usare l'app su un altro dispositivo, o per inserire una chiave diversa su questo, tocca invece questo pulsante: dovrai reinserire la chiave di attivazione (serve connessione internet). I dati salvati non vengono toccati.
+      </p>
+      <button class="btn btn-secondary btn-block" id="btnChangeLicense">🔑 Cambia chiave di attivazione</button>
+    </div>
+  </section>
+
+</main>
+
+<button class="fab hidden" id="fabAdd">＋</button>
+
+<nav id="bottom-nav">
+  <button class="nav-btn active" data-view="cantieri"><span class="ni">🏗️</span>Cantieri</button>
+  <button class="nav-btn" data-view="rapporti"><span class="ni">📋</span>Rapporti</button>
+  <button class="nav-btn" data-view="anagrafiche"><span class="ni">👷</span>Anagrafiche</button>
+  <button class="nav-btn" data-view="riepilogo"><span class="ni">📊</span>Riepilogo</button>
+  <button class="nav-btn" data-view="impostazioni"><span class="ni">⚙️</span>Impostazioni</button>
+</nav>
+
+</div><!-- /appShell -->
+
+<!-- MODAL: Cantiere (nuovo/modifica) -->
+<div class="modal-backdrop hidden" id="modalCantiere">
+  <div class="modal">
+    <div class="modal-header"><h2 id="modalCantiereTitle">Nuovo cantiere</h2><button class="modal-close" data-close="modalCantiere">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="cantiereId"/>
+      <div class="form-group"><label>Nome cantiere *</label><input id="cantiereNome" placeholder="Es. Cantiere Via Roma"/></div>
+      <div class="form-group"><label>Indirizzo</label><input id="cantiereIndirizzo"/></div>
+      <div class="form-group"><label>Committente</label><input id="cantiereCommittente"/></div>
+      <div class="form-row">
+        <div class="form-group"><label>Direttore Lavori</label><input id="cantiereDL"/></div>
+        <div class="form-group"><label>CSE</label><input id="cantiereCSE"/></div>
+      </div>
+      <div class="form-group"><label>CSP</label><input id="cantiereCSP"/></div>
+      <fieldset class="sub-list">
+        <legend>💰 Compenso contrattuale (opzionale)</legend>
+        <div class="form-row">
+          <div class="form-group"><label>Compenso globale (€)</label><input type="number" step="0.01" id="cantiereCompensoGlobale" placeholder="Es. 120000"/></div>
+          <div class="form-group"><label>Durata prevista (gg lavorativi)</label><input type="number" step="1" id="cantiereDurataPrevista" placeholder="Es. 90"/></div>
+        </div>
+        <p style="font-size:var(--fs-small);color:var(--text2);margin:0;">Se compilati, l'app calcola un ricavo giornaliero di riferimento (compenso ÷ durata) da usare quando non ci sono compensi per singola lavorazione.</p>
+      </fieldset>
+      <div class="form-group"><label>Note</label><textarea id="cantiereNote"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-close="modalCantiere">Annulla</button>
+      <button class="btn btn-primary btn-block" id="btnSalvaCantiere">Salva</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Anagrafica (operatore/attrezzatura/lavorazione) -->
+<div class="modal-backdrop center hidden" id="modalAnagrafica">
+  <div class="modal">
+    <div class="modal-header"><h2 id="modalAnagraficaTitle">Nuovo</h2><button class="modal-close" data-close="modalAnagrafica">✕</button></div>
+    <div class="modal-body" id="modalAnagraficaBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-close="modalAnagrafica">Annulla</button>
+      <button class="btn btn-primary btn-block" id="btnSalvaAnagrafica">Salva</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Rapporto giornaliero (nuovo/modifica) -->
+<div class="modal-backdrop hidden" id="modalRapporto">
+  <div class="modal">
+    <div class="modal-header"><h2 id="modalRapportoTitle">Nuovo rapporto</h2><button class="modal-close" data-close="modalRapporto">✕</button></div>
+    <div class="modal-body" id="modalRapportoBody">
+      <input type="hidden" id="rapportoId"/>
+      <div class="form-row">
+        <div class="form-group"><label>Data *</label><input type="date" id="rapportoData"/></div>
+        <div class="form-group"><label>Meteo</label>
+          <select id="rapportoMeteo">
+            <option>☀️ Soleggiato</option><option>⛅ Nuvoloso</option>
+            <option>🌧️ Pioggia</option><option>❄️ Neve</option><option>💨 Vento forte</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label>Temperatura (°C)</label><input type="number" id="rapportoTemp"/></div>
+      <div class="form-group"><label>Descrizione generale</label><textarea id="rapportoDescrizione" placeholder="Attività svolte durante la giornata…"></textarea></div>
+      <div class="form-row">
+        <div class="form-group"><label>Avanzamento lavori (%)</label><input type="number" min="0" max="100" id="rapportoAvanzamento" placeholder="Es. 35"/></div>
+      </div>
+      <div class="form-group"><label>⚠️ Problemi / Non conformità riscontrati</label><textarea id="rapportoProblemi" placeholder="Ritardi, imprevisti, contestazioni…"></textarea></div>
+      <div class="form-group"><label>🏁 Milestone / traguardi raggiunti</label><textarea id="rapportoMilestone" placeholder="Es. completato getto solaio piano 1…"></textarea></div>
+
+      <fieldset class="sub-list">
+        <legend>👷 Operatori presenti</legend>
+        <div id="listOperatoriPresenti"></div>
+        <button type="button" class="btn btn-sm btn-secondary" id="btnAddOperatorePresente">＋ Aggiungi operatore</button>
+      </fieldset>
+
+      <fieldset class="sub-list">
+        <legend>🧱 Lavorazioni svolte</legend>
+        <div id="listLavorazioniSvolte"></div>
+        <button type="button" class="btn btn-sm btn-secondary" id="btnAddLavorazioneSvolta">＋ Aggiungi lavorazione</button>
+      </fieldset>
+
+      <fieldset class="sub-list">
+        <legend>🚜 Attrezzature/veicoli in uso</legend>
+        <div id="listAttrezzatureUso"></div>
+        <button type="button" class="btn btn-sm btn-secondary" id="btnAddAttrezzaturaUso">＋ Aggiungi attrezzatura</button>
+      </fieldset>
+
+      <fieldset class="sub-list">
+        <legend>📦 DDT ricevuti</legend>
+        <div id="listDDT"></div>
+        <button type="button" class="btn btn-sm btn-secondary" id="btnAddDDT">＋ Aggiungi DDT</button>
+      </fieldset>
+
+      <fieldset class="sub-list">
+        <legend>🧑‍💼 Visite</legend>
+        <div id="listVisite"></div>
+        <button type="button" class="btn btn-sm btn-secondary" id="btnAddVisita">＋ Aggiungi visita</button>
+      </fieldset>
+
+      <div class="form-group">
+        <label>📷 Foto giornata</label>
+        <div class="photo-grid" id="rapportoFotoGrid">
+          <button type="button" class="photo-add-btn" id="btnAddFotoRapporto">＋</button>
+        </div>
+        <input type="file" id="rapportoFotoInput" accept="image/*" multiple class="file-input-hidden"/>
+      </div>
+
+      <fieldset class="sub-list">
+        <legend>📝 Note tecniche per figura</legend>
+        <div class="form-group"><label>Note Direttore Lavori (DL)</label><textarea id="rapportoNoteDL"></textarea></div>
+        <div class="form-group"><label>Note CSE</label><textarea id="rapportoNoteCSE"></textarea></div>
+        <div class="form-group"><label>Note CSP</label><textarea id="rapportoNoteCSP"></textarea></div>
+      </fieldset>
+
+      <div class="card" id="rapportoTotaliPreview">
+        <div class="card-row"><span>Totale manodopera</span><strong id="totManodopera">€ 0,00</strong></div>
+        <div class="card-row"><span>Totale lavorazioni</span><strong id="totLavorazioni">€ 0,00</strong></div>
+        <div class="card-row"><span>Totale attrezzature</span><strong id="totAttrezzature">€ 0,00</strong></div>
+        <div class="card-row" style="margin-top:6px;border-top:1px solid var(--border);padding-top:6px;"><span><strong>Totale costi</strong></span><span class="chip total" id="totGenerale">€ 0,00</span></div>
+        <div class="card-row" style="margin-top:8px;"><span>💰 Ricavi (compensi)</span><strong id="totRicavi">€ 0,00</strong></div>
+        <div class="card-row" style="margin-top:4px;border-top:1px solid var(--border);padding-top:6px;"><span><strong>Margine giornata</strong></span><span class="chip total" id="totMargine">€ 0,00</span></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-close="modalRapporto">Annulla</button>
+      <button class="btn btn-primary btn-block" id="btnSalvaRapporto">Salva rapporto</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Dettaglio rapporto (sola lettura + azioni) -->
+<div class="modal-backdrop hidden" id="modalDettaglioRapporto">
+  <div class="modal">
+    <div class="modal-header"><h2>Dettaglio rapporto</h2><button class="modal-close" data-close="modalDettaglioRapporto">✕</button></div>
+    <div class="modal-body" id="dettaglioRapportoBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" id="btnEliminaRapportoDett">Elimina</button>
+      <button class="btn btn-secondary" id="btnStampaRapportoDett">🖨️ PDF</button>
+      <button class="btn btn-primary btn-block" id="btnModificaRapportoDett">Modifica</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: conferma generica -->
+<div class="modal-backdrop center hidden" id="modalConferma">
+  <div class="modal">
+    <div class="modal-header"><h2 id="confermaTitolo">Conferma</h2><button class="modal-close" data-close="modalConferma">✕</button></div>
+    <div class="modal-body"><p id="confermaTesto" style="font-size:var(--fs-body);"></p></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-close="modalConferma">Annulla</button>
+      <button class="btn btn-danger btn-block" id="btnConfermaOk">Conferma</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: import conflitti -->
+<div class="modal-backdrop center hidden" id="modalImportStrategia">
+  <div class="modal">
+    <div class="modal-header"><h2>Importa dati</h2><button class="modal-close" data-close="modalImportStrategia">✕</button></div>
+    <div class="modal-body">
+      <p style="font-size:var(--fs-body);margin-top:0;" id="importRiepilogoTesto"></p>
+      <p style="font-size:var(--fs-small);color:var(--text2);">Come vuoi gestire i record già presenti (stesso ID)?</p>
+      <div class="form-group">
+        <label><input type="radio" name="importStrategy" value="skip" checked/> Mantieni gli esistenti, aggiungi solo i nuovi</label><br/>
+        <label><input type="radio" name="importStrategy" value="overwrite"/> Sovrascrivi gli esistenti con quelli importati</label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-close="modalImportStrategia">Annulla</button>
+      <button class="btn btn-primary btn-block" id="btnConfermaImport">Importa</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Manuale d'uso -->
+<div class="modal-backdrop hidden" id="modalHelp">
+  <div class="modal">
+    <div class="modal-header"><h2>Manuale d'uso</h2><button class="modal-close" data-close="modalHelp">✕</button></div>
+    <div class="modal-body">
+
+      <div class="author-card">
+        <div class="author-card-top">
+          <div class="author-app-icon">🏗️</div>
+          <div class="author-app-info">
+            <div class="author-app-name">Rapporto Cantiere PRO <span class="author-ver-badge" id="helpVersionBadge">v…</span></div>
+            <div class="author-app-sub">Produzione Software — Luglio 2026</div>
+          </div>
+        </div>
+        <div class="author-details">
+          <div class="author-line"><strong>© 2026 Lazzaro Serva - Centola</strong></div>
+          <div class="author-line">Via Tasso, 28 – 84051 CENTOLA (SA) – Italia</div>
+          <div class="author-line">🌐 <a href="http://www.graficaesiti.it/" target="_blank" rel="noopener">www.graficaesiti.it</a></div>
+        </div>
+        <div class="author-rights">🔒 <strong>Tutti i diritti riservati.</strong> Vietata la riproduzione, modifica o distribuzione senza autorizzazione scritta del titolare.</div>
+      </div>
+
+      <div class="help-section">
+        <h3>✅ Prima di iniziare (una tantum)</h3>
+        <p>L'app funziona per livelli: prima le anagrafiche, poi i rapporti. Segui quest'ordine la prima volta:</p>
+        <ol>
+          <li>Scheda <strong>🏗️ Cantieri</strong> → tocca <strong>＋</strong> in basso a destra → compila almeno il Nome → <strong>Salva</strong>.</li>
+          <li>Nella card del cantiere appena creato tocca <strong>"Seleziona come attivo"</strong>: il nome comparirà nel badge in alto e sarà il cantiere su cui lavori.</li>
+          <li>Scheda <strong>👷 Anagrafiche</strong>: inserisci gli <strong>Operatori</strong> (nome, mansione, costo orario se lo conosci), le <strong>Attrezzature/Veicoli</strong> e il <strong>Listino</strong> delle lavorazioni. Sono liste comuni a tutti i cantieri: le compili una volta e le riusi ogni giorno.</li>
+        </ol>
+        <p>Solo dopo questi passaggi conviene iniziare a registrare i rapporti giornalieri, altrimenti nei menu a tendina non troverai nulla da selezionare.</p>
+      </div>
+
+      <div class="help-section">
+        <h3>📋 Compilare un rapporto giornaliero — passo per passo</h3>
+        <p>Vai in <strong>📋 Rapporti</strong> (con un cantiere attivo) e tocca <strong>＋</strong>.</p>
+        <ol>
+          <li><strong>Data e Meteo</strong>: la data di oggi è già impostata; cambiala se stai registrando un giorno passato. Scegli il meteo dal menu e, se vuoi, la temperatura.</li>
+          <li><strong>Descrizione generale</strong>: due righe su cosa è successo in cantiere. <strong>Avanzamento lavori (%)</strong> è una stima libera dello stato di completamento, utile per confronti mese su mese.</li>
+          <li><strong>⚠️ Problemi/Non conformità</strong>: usalo per ritardi, imprevisti, contestazioni — resta a verbale nel rapporto e nella stampa PDF.</li>
+          <li><strong>🏁 Milestone</strong>: traguardi raggiunti quel giorno (es. "completato getto solaio").</li>
+          <li><strong>👷 Operatori presenti</strong>: tocca "＋ Aggiungi operatore", scegli il nome dalla tendina e inserisci le ore lavorate. Ripeti per ogni operatore presente.</li>
+          <li><strong>🧱 Lavorazioni svolte</strong>: scegli la lavorazione dal listino e la quantità eseguita (mq, m³, kg… a seconda dell'unità di misura impostata in Anagrafiche).</li>
+          <li><strong>🚜 Attrezzature/veicoli in uso</strong>: stesso meccanismo, con le ore di utilizzo.</li>
+          <li><strong>📦 DDT ricevuti</strong>: fornitore, materiale, quantità — un rigo per ogni bolla arrivata quel giorno.</li>
+          <li><strong>🧑‍💼 Visite</strong>: chi è passato in cantiere (DL, CSE, ASL, cliente…) e con quale esito.</li>
+          <li><strong>📷 Foto</strong>: tocca il riquadro con "＋" per scattare o caricare foto; vengono ridimensionate automaticamente per non appesantire l'app.</li>
+          <li><strong>📝 Note per figura</strong>: tre caselle separate per Direttore Lavori, CSE e CSP, così ognuno vede solo le proprie annotazioni in stampa.</li>
+        </ol>
+        <p>In fondo al modulo trovi l'anteprima <strong>Totale costi / Ricavi / Margine</strong>, che si aggiorna da sola mentre compili. Tocca <strong>Salva rapporto</strong> per confermare.</p>
+      </div>
+
+      <div class="help-section">
+        <h3>💰 Compensi, ricavi e margine</h3>
+        <p>Il costo (quanto spende l'azienda) si calcola sempre da operatori/lavorazioni/attrezzature. Il <strong>ricavo</strong> (quanto incassa l'azienda) è opzionale e si imposta in due modi, che puoi anche combinare:</p>
+        <ul>
+          <li><strong>Per singola lavorazione</strong>: in Anagrafiche → Listino, apri una lavorazione e compila anche "Compenso unitario" (es. posa pavimento pagata 45 €/m² dal cliente). Il ricavo di ogni rapporto sarà la somma di quantità × compenso per tutte le lavorazioni svolte quel giorno.</li>
+          <li><strong>A corpo per l'intero cantiere</strong>: in Cantieri → modifica il cantiere → compila "Compenso globale" e "Durata prevista (giorni lavorativi)". Se nessuna lavorazione del giorno ha un compenso proprio, l'app usa in automatico compenso globale ÷ durata come ricavo giornaliero di riferimento.</li>
+        </ul>
+        <p>Il <strong>Margine</strong> (Ricavi − Costi) compare in verde se positivo, in rosso se negativo, nel modulo del rapporto, nel Dettaglio Rapporto, nel Riepilogo mensile e nelle stampe PDF.</p>
+      </div>
+
+      <div class="help-section">
+        <h3>🖨️ Stampa PDF</h3>
+        <p>Apri un rapporto dalla lista in <strong>Rapporti</strong> e tocca <strong>🖨️ PDF</strong> in basso: si apre una pagina di stampa con tutti i dati del giorno (comprese le foto) e la finestra di stampa del browser, dove puoi scegliere "Salva come PDF" invece di stampare su carta.</p>
+        <p>In <strong>📊 Riepilogo</strong>, scegli cantiere e mese, poi tocca <strong>🖨️ Stampa giornale lavori mensile</strong> per ottenere il riepilogo di tutte le giornate del mese con i totali economici.</p>
+      </div>
+
+      <div class="help-section">
+        <h3>🔄 Sincronizzare tra due dispositivi</h3>
+        <p>Vai in <strong>⚙️ Impostazioni</strong> ed esporta un backup (completo o del solo cantiere attivo): viene generato un file JSON da salvare o inviare via email/WhatsApp. Sull'altro dispositivo, apri l'app, vai in Impostazioni → "Scegli file JSON…" e seleziona il file. Puoi scegliere se mantenere o sovrascrivere i dati già presenti con lo stesso ID.</p>
+      </div>
+
+      <div class="help-section">
+        <h3>🆕 Aggiornamenti automatici</h3>
+        <p>Quando è disponibile una nuova versione, compare un banner in basso. Tocca <strong>Aggiorna</strong> per applicare le novità: i tuoi dati restano invariati. L'app controlla aggiornamenti all'apertura e ogni 60 minuti.</p>
+      </div>
+
+      <div class="help-section">
+        <h3>🧹 L'app sembra "vecchia" dopo un aggiornamento?</h3>
+        <p>Se il banner di aggiornamento non è comparso o la versione mostrata in Impostazioni non corrisponde a quella attesa, vai in <strong>⚙️ Impostazioni</strong> e tocca <strong>🧹 Cancella cache e aggiorna versione</strong>. Rimuove solo i file tecnici salvati dal browser: cantieri, rapporti e anagrafiche restano intatti.</p>
+      </div>
+
+      <div class="help-section">
+        <h3>🔒 Privacy e protezione dei dati</h3>
+        <p><strong>Tutti i dati inseriti vengono salvati esclusivamente su questo dispositivo</strong> (IndexedDB del browser). Nessuna informazione viene trasmessa a server esterni.</p>
+        <ul>
+          <li><strong>Nessun account, nessun login.</strong></li>
+          <li><strong>Nessuna connessione a server</strong> — funziona completamente offline.</li>
+          <li><strong>Fotocamera</strong> — usata solo su richiesta esplicita per allegare foto ai rapporti/DDT.</li>
+          <li>Cancellare i dati del sito nel browser (diverso dal bottone "Cancella cache" dell'app) rimuove tutti i dati: esporta un backup regolarmente.</li>
+        </ul>
+        <p style="font-size:13px;color:var(--text2);">Conforme al Regolamento UE 2016/679 (GDPR): nessun dato personale lascia il dispositivo dell'utente.<br/>
+        Titolare: <strong>Lazzaro Serva</strong> · Via Tasso 28 · 84051 Centola (SA) · <a href="http://www.graficaesiti.it" target="_blank" rel="noopener">www.graficaesiti.it</a></p>
+      </div>
+
+      <div class="help-section">
+        <h3>🛡️ Sicurezza — nota su Google Play Protect</h3>
+        <p>Se compare "App non sicura bloccata", <strong>non riguarda questa app</strong>: quell'avviso vale per file <code>.apk</code> fuori Play Store, non per le PWA installate da browser.</p>
+      </div>
+
+      <div class="help-section">
+        <h3>📲 Installazione</h3>
+        <p>Su Android: apri in Chrome, tocca ⋮ → "Installa app". Su iPhone: apri in Safari → Condividi → "Aggiungi a Home".</p>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="app.js?v=2.0"></script>
+</body>
+</html>

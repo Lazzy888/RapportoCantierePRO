@@ -1,0 +1,44 @@
+v2.0 — 24 luglio 2026
+- App rinominata in "Rapporto Cantiere PRO".
+- Sistema di licenze passato da offline (chiavi/hash nel codice) a server-side: nuovo Worker Cloudflare dedicato (rc-licenze-worker/) che gestisce attivazione, rinnovo, revoca e limite tentativi lato server.
+- Attivazione online una tantum, poi uso completamente offline con rivalidazione periodica automatica in background quando c'è connessione (non blocca il lavoro in corso); pulsante "Verifica adesso" per un controllo immediato.
+- Personalizzazione della licenza: ogni chiave può essere associata a ragione sociale e referente del cliente, visibili in Impostazioni → Licenza e stampati nell'intestazione dei documenti/PDF esportati.
+- Nuovo pannello di amministrazione (/admin del Worker, protetto da password) per creare/modificare/revocare licenze senza mai toccare il codice della PWA.
+- Rimosso licenses.js dalla PWA (le chiavi non sono più nel codice client).
+- Aggiunta bozza di informativa privacy (PRIVACY-LICENZE.md) per i dati associati alle licenze.
+
+v1.4 — 24 luglio 2026 (non distribuita)
+- Nuovo pulsante "🔄 Forza aggiornamento licenza" in Impostazioni → Licenza: scarica subito la versione più recente di licenses.js senza dover reinserire la chiave — pensato per gli operatori dopo un rinnovo comunicato dall'amministratore, senza dover attendere il banner di aggiornamento automatico (che non compare per le sole modifiche a licenses.js).
+- Rinnovare una chiave non richiede più di aggiornare i numeri di versione (?v=) di style.css/app.js/licenses.js: basta modificare le date in licenses.js e ripubblicare; sui dispositivi basta il nuovo pulsante per vedere subito i dati aggiornati.
+- Procedura di rinnovo (RINNOVO-LICENZE.md) aggiornata di conseguenza.
+
+v1.3 — 24 luglio 2026
+- Accesso protetto da chiave di attivazione (licenza): schermata di sblocco subito dopo lo splash screen, con 100 chiavi diverse predefinite (elenco in licenses.js, solo hash SHA-256, mai in chiaro nel codice).
+- Ogni chiave ha una data di Inizio Abilitazione e una di Fine Abilitazione; per rinnovare o revocare una chiave basta modificare la data in licenses.js e ripubblicare l'app.
+- Limite tentativi: dopo 5 chiavi errate, blocco temporaneo di 15 minuti prima di poter riprovare.
+- La chiave verificata resta valida sul dispositivo (fino alla sua scadenza) così non va reinserita a ogni apertura; in Impostazioni → Licenza è disponibile "Cambia chiave di attivazione" per reinserirla o passare ad un'altra chiave.
+- Nuova sezione "Licenza" in Impostazioni con chiave attiva e data di scadenza.
+
+v1.2 — 23 luglio 2026
+- Nuova gestione economica: compenso unitario opzionale per lavorazione (listino) e compenso globale/durata prevista per cantiere; calcolo automatico di Ricavi e Margine (giornaliero e mensile), evidenziati in verde/rosso.
+- Rapporto giornaliero: "Descrizione generale" affiancata da campi Avanzamento lavori (%), Problemi/Non conformità, Milestone. "Note tecniche" divise in tre campi distinti: DL, CSE, CSP.
+- Stampa PDF (dialog di stampa del browser) del singolo rapporto giornaliero e del giornale lavori mensile, entrambi con sezione economica inclusa.
+- Versione allineata in tutti i file (commenti sorgente, manifest, README, AUTHORS) e badge versione nel manuale reso dinamico.
+- Manuale d'uso riscritto come guida operativa passo-passo per l'operatore: checklist iniziale, compilazione rapporto campo per campo, logica di compensi/ricavi/margine, stampa PDF, gestione cache.
+
+v1.1 — 23 luglio 2026
+- Ogni release ora versionata (APP_VERSION, manifest, CACHE_NAME, query string cache-busting su style.css/app.js) per garantire l'aggiornamento nel browser tra una versione e l'altra.
+- Aggiunto bottone "Cancella cache e aggiorna versione" in Impostazioni (rimuove cache tecnica e Service Worker, ricarica l'app; non tocca i dati salvati).
+- Splash screen: dati autore spostati subito sotto l'icona, durata aumentata di 2 secondi, uscita in dissolvenza.
+
+v1.0 — 23 luglio 2026
+- Prima release.
+- Gestione cantieri multipli con selezione cantiere attivo.
+- Anagrafiche: operatori, attrezzature/veicoli, listino lavorazioni.
+- Rapporto giornaliero completo (meteo, presenze, lavorazioni, attrezzature, DDT, visite, foto, note tecniche).
+- Calcolo automatico dei costi (manodopera, lavorazioni, attrezzature, totale).
+- Storico rapporti con filtro mensile.
+- Riepilogo mensile per cantiere.
+- Export/import JSON (backup completo o singolo cantiere) con gestione conflitti.
+- Offline-first: IndexedDB + Service Worker cache-first con banner di aggiornamento.
+- Manuale d'uso integrato con scheda autore e sezione Privacy/GDPR.

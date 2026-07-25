@@ -1,0 +1,25 @@
+AUTORE
+------
+Lazzaro Serva
+Via Tasso, 28 – 84051 Centola (SA) – Italia
+http://www.graficaesiti.it/
+
+PROGETTO
+--------
+Rapporto Cantiere PRO v2.0
+PWA offline-first per la gestione di rapporti giornalieri di cantiere:
+cantieri, operatori, attrezzature/veicoli, listino lavorazioni, DDT, foto,
+calcolo automatico dei costi, riepilogo mensile, export/import JSON.
+
+COPYRIGHT
+---------
+Copyright (c) 2026 Lazzaro Serva - Centola
+Tutti i diritti riservati.
+
+TECNOLOGIE
+----------
+- HTML5 / CSS3 / JavaScript vanilla (nessun framework)
+- IndexedDB (storage locale)
+- Service Worker (cache-first, offline, banner di aggiornamento)
+- Web App Manifest (installabile come PWA)
+- Canvas API (ridimensionamento foto lato client)

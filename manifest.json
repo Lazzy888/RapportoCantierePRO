@@ -1,0 +1,20 @@
+{
+  "name": "Rapporto Cantiere PRO",
+  "short_name": "R. Cantiere PRO",
+  "version": "2.0",
+  "description": "Rapporto Cantiere PRO v2.0 – Gestione offline-first di cantieri, rapporti giornalieri, DDT e costi. Accesso protetto da chiave di attivazione. Copyright (c) 2026 Lazzaro Serva - Centola. Tutti i diritti riservati.",
+  "author": "Lazzaro Serva – http://www.graficaesiti.it/",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff8e1",
+  "theme_color": "#e65100",
+  "lang": "it",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-192-maskable.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
