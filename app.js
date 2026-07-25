@@ -41,7 +41,7 @@ function todayIso() { return new Date().toISOString().slice(0, 10); }
 //     background (nessuna interruzione per chi sta lavorando);
 //  4) se il Worker segnala che la licenza non è più valida (scaduta,
 //     revocata), lo mostra al prossimo avvio dell'app, non a metà lavoro.
-const WORKER_BASE_URL = 'https://rc-licenze.TUO-ACCOUNT.workers.dev'; // ← aggiorna con il tuo URL reale dopo il deploy
+const WORKER_BASE_URL = 'https://rapporto-cantiere-pro.algoritmosoftware.workers.dev';
 const LICENSE_SESSION_KEY = 'rc_license_session_v2';
 const LICENSE_REVALIDATE_MIN_INTERVAL_MS = 6 * 60 * 60 * 1000; // non più di 1 volta ogni 6 ore
 
