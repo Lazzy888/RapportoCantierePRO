@@ -1,3 +1,9 @@
+v2.1 — 25 luglio 2026
+- Dopo lo sblocco (post-splash), mostra un avviso con le date di Inizio/Fine Abilitazione della licenza attiva.
+- Nuovo avviso discreto e richiudibile quando la licenza scade entro 30 giorni (ricompare al massimo una volta al giorno finché non viene rinnovata).
+- Nuovo promemoria discreto "rapporto non ancora compilato oggi" per il cantiere attivo, attivo dalle 14:00 in poi.
+- Nuova ricerca full-text (icona 🔎 in alto) tra tutti i rapporti di tutti i cantieri: cerca in descrizione, problemi, milestone, note DL/CSE/CSP, meteo, DDT e visite, con anteprima del testo trovato ed evidenziazione del termine cercato.
+
 v2.0 — 24 luglio 2026
 - App rinominata in "Rapporto Cantiere PRO".
 - Sistema di licenze passato da offline (chiavi/hash nel codice) a server-side: nuovo Worker Cloudflare dedicato (rc-licenze-worker/) che gestisce attivazione, rinnovo, revoca e limite tentativi lato server.

@@ -6,7 +6,7 @@
 // Tutti i diritti riservati – All rights reserved.
 // ============================================================
 
-const APP_VERSION = '2.0';
+const APP_VERSION = '2.1';
 const DB_NAME = 'rapportoCantiereDB';
 const DB_VERSION = 1;
 const STORES = ['cantieri', 'operatori', 'attrezzature', 'listino', 'rapporti'];
@@ -187,6 +187,7 @@ async function revalidateLicenseInBackground(force) {
   if (data.ok) {
     saveLicenseSession(s.token, data.license);
     updateLicenseInfoUI();
+    checkLicenseExpiryNotice();
     if (force) showToast('Licenza verificata: dati aggiornati.');
   } else {
     markSessionInvalid(data.reason);
@@ -248,12 +249,70 @@ window.addEventListener('online', () => revalidateLicenseInBackground(false));
 setInterval(() => revalidateLicenseInBackground(false), 60 * 60 * 1000); // ogni ora, se online
 
 let toastTimer = null;
-function showToast(msg) {
+function showToast(msg, ms) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  toastTimer = setTimeout(() => t.classList.remove('show'), ms || 2200);
+}
+
+// ============================================================
+// NOTICE — banner discreti, impilabili, con un solo promemoria al giorno
+// (licenza in scadenza, rapporto del giorno non ancora compilato, ecc.)
+// ============================================================
+function isNoticeDismissedToday(id) {
+  return localStorage.getItem('rc_notice_dismissed_' + id) === todayIso();
+}
+function dismissNoticeToday(id) {
+  localStorage.setItem('rc_notice_dismissed_' + id, todayIso());
+  const el = document.getElementById('notice-' + id);
+  if (el) el.remove();
+}
+function showNotice(id, html, kind) {
+  if (isNoticeDismissedToday(id)) return;
+  if (document.getElementById('notice-' + id)) return; // già mostrata in questa sessione
+  const bar = document.createElement('div');
+  bar.className = 'notice-bar notice-' + (kind || 'info');
+  bar.id = 'notice-' + id;
+  bar.innerHTML = `<span class="notice-text">${html}</span><button class="notice-close" aria-label="Chiudi">✕</button>`;
+  bar.querySelector('.notice-close').addEventListener('click', () => dismissNoticeToday(id));
+  document.getElementById('noticesStack').appendChild(bar);
+}
+function clearNotice(id) {
+  const el = document.getElementById('notice-' + id);
+  if (el) el.remove();
+}
+
+// Licenza in scadenza entro 30 giorni: avviso discreto, richiudibile,
+// che ricompare al massimo una volta al giorno finché non viene rinnovata.
+function checkLicenseExpiryNotice() {
+  const s = getLicenseSession();
+  const l = s && s.license;
+  if (!l || !l.fine) { clearNotice('license-expiry'); return; }
+  const oggi = new Date(todayIso() + 'T00:00:00');
+  const fine = new Date(l.fine + 'T00:00:00');
+  const giorni = Math.round((fine - oggi) / 86400000);
+  if (giorni >= 0 && giorni <= 30) {
+    const quando = giorni === 0 ? 'oggi' : (giorni === 1 ? 'domani' : `tra ${giorni} giorni`);
+    showNotice('license-expiry', `🔑 La licenza scade il <strong>${fmtDataIt(l.fine)}</strong> (${quando}) — contatta l'amministratore per il rinnovo.`, 'warning');
+  } else {
+    clearNotice('license-expiry');
+  }
+}
+
+// Nessun rapporto compilato oggi per il cantiere attivo: promemoria
+// discreto, solo dal primo pomeriggio in poi per non essere invadente.
+function checkRapportoOdiernoNotice() {
+  clearNotice('rapporto-oggi');
+  if (!state.activeCantiereId || !state.rapporti) return;
+  if (new Date().getHours() < 14) return;
+  const oggi = todayIso();
+  const compilato = state.rapporti.some(r => r.cantiereId === state.activeCantiereId && r.data === oggi);
+  if (compilato) return;
+  const c = state.cantieri.find(x => x.id === state.activeCantiereId);
+  const nome = c ? c.nome : 'il cantiere attivo';
+  showNotice('rapporto-oggi', `📋 Non hai ancora compilato il rapporto di oggi per <strong>${esc(nome)}</strong>.`, 'info');
 }
 
 // ── IndexedDB wrapper ──
@@ -346,6 +405,7 @@ function updateActiveBadge() {
   const badge = document.getElementById('activeCantiereBadge');
   const c = state.cantieri.find(x => x.id === state.activeCantiereId);
   badge.textContent = c ? c.nome : 'Nessun cantiere';
+  checkRapportoOdiernoNotice();
 }
 
 // ============================================================
@@ -846,6 +906,7 @@ document.getElementById('btnSalvaRapporto').addEventListener('click', async () =
   if (!rapportoForm.createdAt) rapportoForm.createdAt = rapportoForm.updatedAt;
   await dbPut('rapporti', rapportoForm);
   await loadAllData();
+  checkRapportoOdiernoNotice();
   closeModal('modalRapporto');
   renderRapportiView();
   showToast('Rapporto salvato');
@@ -897,6 +958,77 @@ function openDettaglioRapporto(id) {
   openModal('modalDettaglioRapporto');
 }
 document.getElementById('btnStampaRapportoDett').addEventListener('click', () => stampaRapporto(dettaglioRapportoId));
+
+// ============================================================
+// RICERCA — full-text tra tutti i rapporti salvati (tutti i cantieri)
+// ============================================================
+function rapportoSearchableText(r) {
+  const parts = [
+    r.descrizione, r.problemi, r.milestone, r.noteDL, r.noteCSE, r.noteCSP, r.meteo,
+    ...(r.ddt || []).map(d => `${d.fornitore || ''} ${d.materiale || ''}`),
+    ...(r.visite || []).map(v => `${v.ruolo || ''} ${v.nome || ''} ${v.note || ''}`)
+  ];
+  return parts.filter(Boolean).join(' \n ');
+}
+
+function highlightSnippet(text, query) {
+  const idx = text.toLowerCase().indexOf(query.toLowerCase());
+  if (idx === -1) return esc(text.slice(0, 120)) + (text.length > 120 ? '…' : '');
+  const start = Math.max(0, idx - 40);
+  const end = Math.min(text.length, idx + query.length + 60);
+  const snippet = text.slice(start, end);
+  const prefix = start > 0 ? '…' : '';
+  const suffix = end < text.length ? '…' : '';
+  const before = esc(snippet.slice(0, idx - start));
+  const match = esc(snippet.slice(idx - start, idx - start + query.length));
+  const after = esc(snippet.slice(idx - start + query.length));
+  return prefix + before + '<mark>' + match + '</mark>' + after + suffix;
+}
+
+function performSearch(query) {
+  const resultsEl = document.getElementById('searchResults');
+  const infoEl = document.getElementById('searchResultsInfo');
+  query = query.trim();
+  if (query.length < 2) {
+    resultsEl.innerHTML = '';
+    infoEl.textContent = query.length ? 'Scrivi almeno 2 caratteri.' : '';
+    return;
+  }
+  const q = query.toLowerCase();
+  const matches = (state.rapporti || [])
+    .map(r => ({ r, text: rapportoSearchableText(r) }))
+    .filter(({ text }) => text.toLowerCase().includes(q))
+    .sort((a, b) => b.r.data.localeCompare(a.r.data))
+    .slice(0, 50);
+
+  infoEl.textContent = matches.length
+    ? `${matches.length} risultat${matches.length === 1 ? 'o' : 'i'} trovat${matches.length === 1 ? 'o' : 'i'}`
+    : 'Nessun risultato.';
+
+  resultsEl.innerHTML = matches.map(({ r, text }) => {
+    const c = state.cantieri.find(x => x.id === r.cantiereId);
+    return `<div class="search-result" data-id="${r.id}">
+      <div class="sr-top"><span>${esc(c ? c.nome : 'Cantiere eliminato')}</span><span>${fmtDataIt(r.data)}</span></div>
+      <div class="sr-snippet">${highlightSnippet(text, query)}</div>
+    </div>`;
+  }).join('');
+
+  resultsEl.querySelectorAll('.search-result').forEach(el => {
+    el.addEventListener('click', () => {
+      closeModal('modalSearch');
+      openDettaglioRapporto(el.dataset.id);
+    });
+  });
+}
+
+document.getElementById('searchBtn').addEventListener('click', () => {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('searchResults').innerHTML = '';
+  document.getElementById('searchResultsInfo').textContent = '';
+  openModal('modalSearch');
+  setTimeout(() => document.getElementById('searchInput').focus(), 50);
+});
+document.getElementById('searchInput').addEventListener('input', (e) => performSearch(e.target.value));
 document.getElementById('btnModificaRapportoDett').addEventListener('click', () => {
   closeModal('modalDettaglioRapporto');
   openModalRapporto(dettaglioRapportoId);
@@ -1292,6 +1424,8 @@ async function startApp() {
   document.getElementById('appVersionChip').textContent = APP_VERSION;
   document.getElementById('helpVersionBadge').textContent = 'v' + APP_VERSION;
   updateLicenseInfoUI();
+  showLicenseValidityToast();
+  checkLicenseExpiryNotice();
   try {
     db = await openDB();
     await loadAllData();
@@ -1306,6 +1440,15 @@ async function startApp() {
   // Rivalidazione non bloccante: se il dispositivo era offline all'avvio
   // e ora c'è rete, o se è comunque ora di ricontrollare, lo fa in silenzio.
   revalidateLicenseInBackground(false);
+}
+
+// Conferma "Data Inizio"/"Data Fine" della licenza, mostrata subito dopo
+// lo sblocco (sia dopo l'inserimento della chiave, sia con sessione già valida).
+function showLicenseValidityToast() {
+  const s = getLicenseSession();
+  const l = s && s.license;
+  if (!l || !l.inizio || !l.fine) return;
+  showToast(`Licenza attiva dal ${fmtDataIt(l.inizio)} al ${fmtDataIt(l.fine)}`, 4200);
 }
 
 const SPLASH_MIN_MS = 3700; // 1700ms base + 2000ms richiesti

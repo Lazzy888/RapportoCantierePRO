@@ -1,6 +1,6 @@
 <!--
   ============================================================
-  Rapporto Cantiere PRO v2.0 — Gestione offline-first cantieri
+  Rapporto Cantiere PRO v2.1 — Gestione offline-first cantieri
   Copyright (c) 2026 Lazzaro Serva - Centola
   Via Tasso, 28 – 84051 CENTOLA (SA) – Italia
   http://www.graficaesiti.it/
@@ -40,7 +40,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16x16.png"/>
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png"/>
 <meta name="theme-color" content="#e65100"/>
-<link rel="stylesheet" href="style.css?v=2.0"/>
+<link rel="stylesheet" href="style.css?v=2.1"/>
 </head>
 <body>
 
@@ -89,8 +89,11 @@
   <div class="app-title">Rapporto Cantiere PRO</div>
   <span class="cantiere-badge" id="activeCantiereBadge">Nessun cantiere</span>
   <span class="status-dot" id="statusDot" title="Stato connessione"></span>
+  <button class="icon-btn" id="searchBtn" aria-label="Cerca nei rapporti">🔎</button>
   <button class="icon-btn" id="helpBtn" aria-label="Manuale d'uso">?</button>
 </header>
+
+<div id="noticesStack"></div>
 
 <main>
 
@@ -372,6 +375,18 @@
   </div>
 </div>
 
+<!-- MODAL: Ricerca full-text -->
+<div class="modal-backdrop hidden" id="modalSearch">
+  <div class="modal">
+    <div class="modal-header"><h2>🔎 Cerca nei rapporti</h2><button class="modal-close" data-close="modalSearch">✕</button></div>
+    <div class="modal-body">
+      <input type="text" id="searchInput" placeholder="Descrizione, note, problemi, meteo…" autocomplete="off"/>
+      <div id="searchResultsInfo" style="font-size:var(--fs-small);color:var(--text2);margin:10px 0 4px;"></div>
+      <div id="searchResults"></div>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL: Manuale d'uso -->
 <div class="modal-backdrop hidden" id="modalHelp">
   <div class="modal">
@@ -484,6 +499,6 @@
 
 <div id="toast"></div>
 
-<script src="app.js?v=2.0"></script>
+<script src="app.js?v=2.1"></script>
 </body>
 </html>

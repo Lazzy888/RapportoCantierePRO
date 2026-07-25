@@ -1,5 +1,5 @@
 /* ============================================================
-   Rapporto Cantiere PRO v2.0
+   Rapporto Cantiere PRO v2.1
    Copyright (c) 2026 Lazzaro Serva - Centola
    http://www.graficaesiti.it/
    Tutti i diritti riservati – All rights reserved.
@@ -82,6 +82,24 @@
 }
 .gate-btn:disabled { opacity:.55; }
 .gate-footer { margin-top:18px; font-size:11.5px; color:var(--text2); }
+
+/* ── Notice bar discrete (licenza in scadenza, rapporto mancante, ecc.) ── */
+#noticesStack { display:flex; flex-direction:column; gap:1px; }
+.notice-bar {
+  display:flex; align-items:center; gap:10px; padding:9px 14px;
+  font-size:12.5px; font-weight:600; line-height:1.35;
+}
+.notice-bar .notice-text { flex:1; }
+.notice-bar .notice-close { background:none; border:none; font-size:15px; opacity:.6; flex-shrink:0; padding:2px 4px; }
+.notice-info { background:#fff3e0; color:var(--primary-d); }
+.notice-warning { background:#fff8e1; color:#8d5a00; border-bottom:1px solid #ffcc80; }
+
+/* ── Risultati ricerca ── */
+.search-result { background:var(--surface2); border-radius:var(--radius-s); padding:10px 12px; margin-bottom:8px; cursor:pointer; }
+.search-result:active { background:var(--border); }
+.search-result .sr-top { display:flex; justify-content:space-between; font-size:12.5px; font-weight:800; color:var(--primary-d); margin-bottom:3px; }
+.search-result .sr-snippet { font-size:13px; color:var(--text); }
+.search-result mark { background:#ffe082; color:inherit; border-radius:2px; padding:0 1px; }
 
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 html,body { margin:0; padding:0; }

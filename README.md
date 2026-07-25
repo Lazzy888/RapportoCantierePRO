@@ -1,19 +1,21 @@
-# 🏗️ Rapporto Cantiere PRO v2.0
+# 🏗️ Rapporto Cantiere PRO v2.1
 
 PWA offline-first per la gestione di rapporti giornalieri di cantiere: cantieri multipli, operatori, attrezzature/veicoli, listino lavorazioni, DDT, foto, calcolo automatico dei costi, riepilogo mensile e sincronizzazione tra dispositivi via export/import JSON.
 
 | | |
 |---|---|
-| **Versione** | 2.0 |
+| **Versione** | 2.1 |
 | **Autore** | Lazzaro Serva — [www.graficaesiti.it](http://www.graficaesiti.it/) |
 | **Licenza** | Privato – Tutti i diritti riservati |
 | **Stack** | HTML/CSS/JS vanilla, IndexedDB, Service Worker |
 
-## Funzionalità principali (v2.0)
+## Funzionalità principali (v2.1)
 
 - Gestione cantieri multipli con selezione del cantiere "attivo"
 - Anagrafiche riutilizzabili: operatori, attrezzature/veicoli, listino lavorazioni (con costo e compenso unitario)
 - Rapporto giornaliero: meteo, temperatura, avanzamento lavori (%), descrizione, problemi/non conformità, milestone, operatori presenti (con ore), lavorazioni svolte, attrezzature in uso, DDT, visite, foto (ridimensionate automaticamente), note separate per DL/CSE/CSP
+- **Ricerca full-text** (icona 🔎 in alto) tra tutti i rapporti di tutti i cantieri, con evidenziazione del termine trovato
+- **Promemoria discreto "rapporto non ancora compilato oggi"** per il cantiere attivo (dalle 14:00 in poi)
 - Calcolo automatico di costi (manodopera, lavorazioni, attrezzature), ricavi (compensi) e margine, giornaliero e mensile
 - Storico rapporti filtrabile per mese
 - Riepilogo mensile per cantiere (totali, margine, ore per operatore, giorni di pioggia)
@@ -24,6 +26,7 @@ PWA offline-first per la gestione di rapporti giornalieri di cantiere: cantieri 
 - Bottone "Cancella cache e aggiorna versione" per forzare il refresh tecnico senza perdere i dati
 - Manuale d'uso integrato con guida operativa passo-passo e sezione Privacy/GDPR
 - **Accesso protetto da chiave di attivazione, verificata server-side**: attivazione tramite un piccolo Worker Cloudflare (repository separato `rc-licenze-worker/`), che gestisce le licenze, il limite tentativi/blocco temporaneo e i dati dell'intestatario (ragione sociale, referente) — mai memorizzati nel codice della PWA. L'app resta offline dopo la prima attivazione, con rivalidazione periodica automatica quando c'è rete.
+- **Date di abilitazione mostrate dopo lo sblocco** e **avviso discreto** quando la licenza scade entro 30 giorni
 - **Personalizzazione della licenza**: ragione sociale e nominativo del referente vengono mostrati in Impostazioni → Licenza e riportati automaticamente nell'intestazione dei documenti/PDF esportati.
 - **Pannello di amministrazione licenze**: pagina `/admin` del Worker (protetta da password) per creare, modificare, revocare le licenze e assegnare i dati del cliente.
 
@@ -82,7 +85,7 @@ rapporto-cantiere/
 - Impostazioni → Licenza → "Cambia chiave di attivazione" permette di
   reinserire una chiave diversa (richiede connessione).
 
-## Note per gli sviluppi futuri (v2.1+)
+## Note per gli sviluppi futuri (v2.2+)
 
 - Export foto/DDT in ZIP separato (JSZip) invece di base64 inline nel JSON
 - Firma digitale (canvas) su rapporto e DDT
