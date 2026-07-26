@@ -1,6 +1,6 @@
 <!--
   ============================================================
-  Rapporto Cantiere PRO v2.1 — Gestione offline-first cantieri
+  Rapporto Cantiere PRO v2.2 — Gestione offline-first cantieri
   Copyright (c) 2026 Lazzaro Serva - Centola
   Via Tasso, 28 – 84051 CENTOLA (SA) – Italia
   http://www.graficaesiti.it/
@@ -17,6 +17,9 @@
 <title>Rapporto Cantiere PRO</title>
 
 <!-- Content Security Policy -->
+<!-- NOTA: frame-ancestors e X-Frame-Options NON hanno alcun effetto se impostati via <meta>:
+     i browser li ignorano per specifica. Vanno impostati come header HTTP veri nel Worker
+     Cloudflare che serve questa pagina (response.headers.set(...)), non qui. Vedi rc-licenze-worker. -->
 <meta http-equiv="Content-Security-Policy"
   content="default-src 'self';
            script-src 'self' 'unsafe-inline';
@@ -26,12 +29,10 @@
            media-src 'self' blob:;
            connect-src 'self' https://rapporto-cantiere-pro.algoritmosoftware.workers.dev;
            worker-src 'self';
-           manifest-src 'self';
-           frame-ancestors 'none';"/>
+           manifest-src 'self';"/>
 <meta name="referrer" content="no-referrer"/>
 <meta http-equiv="Permissions-Policy"
   content="microphone=(), camera=(self), geolocation=(self), payment=(), usb=(), bluetooth=()"/>
-<meta http-equiv="X-Frame-Options" content="DENY"/>
 <meta http-equiv="X-Content-Type-Options" content="nosniff"/>
 
 <link rel="manifest" href="manifest.json"/>
@@ -40,7 +41,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16x16.png"/>
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png"/>
 <meta name="theme-color" content="#e65100"/>
-<link rel="stylesheet" href="style.css?v=2.1"/>
+<link rel="stylesheet" href="style.css?v=2.2"/>
 </head>
 <body>
 
@@ -499,6 +500,6 @@
 
 <div id="toast"></div>
 
-<script src="app.js?v=2.1"></script>
+<script src="app.js?v=2.2"></script>
 </body>
 </html>

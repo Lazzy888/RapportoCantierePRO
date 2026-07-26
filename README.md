@@ -1,15 +1,15 @@
-# 🏗️ Rapporto Cantiere PRO v2.1
+# 🏗️ Rapporto Cantiere PRO v2.2
 
 PWA offline-first per la gestione di rapporti giornalieri di cantiere: cantieri multipli, operatori, attrezzature/veicoli, listino lavorazioni, DDT, foto, calcolo automatico dei costi, riepilogo mensile e sincronizzazione tra dispositivi via export/import JSON.
 
 | | |
 |---|---|
-| **Versione** | 2.1 |
+| **Versione** | 2.2 |
 | **Autore** | Lazzaro Serva — [www.graficaesiti.it](http://www.graficaesiti.it/) |
 | **Licenza** | Privato – Tutti i diritti riservati |
 | **Stack** | HTML/CSS/JS vanilla, IndexedDB, Service Worker |
 
-## Funzionalità principali (v2.1)
+## Funzionalità principali (v2.2)
 
 - Gestione cantieri multipli con selezione del cantiere "attivo"
 - Anagrafiche riutilizzabili: operatori, attrezzature/veicoli, listino lavorazioni (con costo e compenso unitario)

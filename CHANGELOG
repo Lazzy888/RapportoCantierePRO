@@ -1,3 +1,6 @@
+v2.2 — 26 luglio 2026
+- Corretti gli header di sicurezza rilevati come inefficaci da un audit Lighthouse: rimossi frame-ancestors (CSP) e X-Frame-Options dal <meta> della pagina, perché i browser li ignorano se non arrivano come header HTTP veri. Vanno impostati lato Worker (rc-licenze-worker), non nella PWA.
+
 v2.1 — 25 luglio 2026
 - Dopo lo sblocco (post-splash), mostra un avviso con le date di Inizio/Fine Abilitazione della licenza attiva.
 - Nuovo avviso discreto e richiudibile quando la licenza scade entro 30 giorni (ricompare al massimo una volta al giorno finché non viene rinnovata).
