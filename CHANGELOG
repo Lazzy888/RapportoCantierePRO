@@ -1,3 +1,6 @@
+v2.3 — 26 luglio 2026
+- Corretti gli avvisi di accessibilità rilevati da Lighthouse: rimosso maximum-scale=1 dal viewport (impediva lo zoom con le dita, penalizzando chi ha difficoltà visive); scurito lo sfondo dell'header e il badge cantiere attivo (ora usano --primary-d invece di --primary) e il colore della voce attiva nella barra in basso, per un rapporto di contrasto testo/sfondo conforme alla soglia 4.5:1 richiesta dalle linee guida di accessibilità (WCAG AA).
+
 v2.2 — 26 luglio 2026
 - Corretti gli header di sicurezza rilevati come inefficaci da un audit Lighthouse: rimossi frame-ancestors (CSP) e X-Frame-Options dal <meta> della pagina, perché i browser li ignorano se non arrivano come header HTTP veri. Vanno impostati lato Worker (rc-licenze-worker), non nella PWA.
 

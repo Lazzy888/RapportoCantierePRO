@@ -114,20 +114,20 @@ button { font-family:inherit; cursor:pointer; }
 /* ── Header ── */
 header.topbar {
   display:flex; align-items:center; gap:10px;
-  padding:10px 14px; background:var(--primary); color:#fff;
+  padding:10px 14px; background:var(--primary-d); color:#fff;
   box-shadow:var(--shadow); flex-shrink:0; z-index:50;
 }
 header.topbar .app-title { display:flex; align-items:center; gap:8px; flex:1; font-weight:800; font-size:var(--fs-big); }
 header.topbar .app-logo { width:30px; height:30px; border-radius:8px; }
 header.topbar .icon-btn {
-  background:rgba(255,255,255,.18); border:none; color:#fff;
+  background:rgba(0,0,0,.18); border:none; color:#fff;
   width:36px; height:36px; border-radius:10px; font-size:16px; font-weight:800;
   display:flex; align-items:center; justify-content:center; flex-shrink:0;
 }
-header.topbar .icon-btn:active { background:rgba(255,255,255,.32); }
+header.topbar .icon-btn:active { background:rgba(0,0,0,.32); }
 .cantiere-badge {
   font-size:var(--fs-small); font-weight:700; opacity:.95;
-  background:rgba(255,255,255,.18); padding:3px 10px; border-radius:20px;
+  background:rgba(0,0,0,.2); padding:3px 10px; border-radius:20px;
   max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
 .status-dot { width:9px; height:9px; border-radius:50%; background:#8bc34a; flex-shrink:0; }
@@ -197,7 +197,7 @@ h3.section-title { font-size:var(--fs-big); margin:18px 0 8px; color:var(--text2
   color:var(--text2);
 }
 .nav-btn .ni { font-size:19px; }
-.nav-btn.active { color:var(--primary); }
+.nav-btn.active { color:var(--primary-d); }
 
 /* ── Forms ── */
 .form-group { margin-bottom:12px; }
