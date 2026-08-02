@@ -213,6 +213,8 @@ fieldset.sub-list { border:1px dashed var(--border); border-radius:var(--radius-
 fieldset.sub-list legend { font-size:var(--fs-label); font-weight:800; color:var(--primary-d); padding:0 6px; }
 .sub-item-row { display:flex; gap:6px; align-items:center; margin-bottom:6px; }
 .sub-item-row > select, .sub-item-row > input { flex:1; }
+.chk-row { display:flex; align-items:center; gap:8px; font-size:var(--fs-label); font-weight:700; color:var(--text2); margin-bottom:10px; cursor:pointer; }
+.chk-row input[type="checkbox"] { width:auto; accent-color:var(--primary-d); }
 
 /* ── Modal ── */
 .modal-backdrop {
@@ -220,6 +222,7 @@ fieldset.sub-list legend { font-size:var(--fs-label); font-weight:800; color:var
   display:flex; align-items:flex-end;
 }
 .modal-backdrop.center { align-items:center; justify-content:center; padding:20px; }
+#modalAnagrafica.modal-backdrop, #modalConferma.modal-backdrop { z-index:260; }
 .modal-backdrop .modal {
   background:var(--surface); width:100%; max-height:88vh; border-radius:18px 18px 0 0;
   display:flex; flex-direction:column; overflow:hidden;

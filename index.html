@@ -137,6 +137,9 @@
       <select id="riepilogoCantiere"></select>
       <select id="riepilogoMese"></select>
     </div>
+    <label class="chk-row" for="giornaleIncludiEconomia">
+      <input type="checkbox" id="giornaleIncludiEconomia" checked/> Includi economia di cantiere (costi/ricavi) nella stampa
+    </label>
     <button class="btn btn-secondary btn-block" id="btnStampaGiornaleMensile" style="margin-bottom:14px;">🖨️ Stampa giornale lavori mensile (PDF)</button>
     <div id="riepilogoContent"></div>
   </section>
@@ -281,6 +284,7 @@
         <legend>🧱 Lavorazioni svolte</legend>
         <div id="listLavorazioniSvolte"></div>
         <button type="button" class="btn btn-sm btn-secondary" id="btnAddLavorazioneSvolta">＋ Aggiungi lavorazione</button>
+        <button type="button" class="btn btn-sm btn-secondary" id="btnNuovaVoceListinoDaRapporto" style="margin-left:6px;">📋 Nuova voce nel listino</button>
       </fieldset>
 
       <fieldset class="sub-list">
@@ -337,7 +341,10 @@
   <div class="modal">
     <div class="modal-header"><h2>Dettaglio rapporto</h2><button class="modal-close" data-close="modalDettaglioRapporto">✕</button></div>
     <div class="modal-body" id="dettaglioRapportoBody"></div>
-    <div class="modal-footer">
+    <div class="modal-footer" style="flex-wrap:wrap;">
+      <label class="chk-row" style="margin-bottom:0;flex-basis:100%;" for="chkStampaEconomiaDett">
+        <input type="checkbox" id="chkStampaEconomiaDett" checked/> Includi economia della giornata nella stampa
+      </label>
       <button class="btn btn-danger" id="btnEliminaRapportoDett">Elimina</button>
       <button class="btn btn-secondary" id="btnStampaRapportoDett">🖨️ PDF</button>
       <button class="btn btn-primary btn-block" id="btnModificaRapportoDett">Modifica</button>

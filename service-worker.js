@@ -6,7 +6,7 @@
 // Tutti i diritti riservati – All rights reserved.
 // ============================================================
 
-const CACHE_NAME = 'rapporto-cantiere-v2.3';
+const CACHE_NAME = 'rapporto-cantiere-v2.4';
 const ASSETS = [
   './', './index.html', './style.css?v=2.3', './app.js?v=2.3', './manifest.json',
   './assets/icon-192.png', './assets/icon-512.png',

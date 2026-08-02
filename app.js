@@ -6,7 +6,7 @@
 // Tutti i diritti riservati – All rights reserved.
 // ============================================================
 
-const APP_VERSION = '2.3';
+const APP_VERSION = '2.4';
 const DB_NAME = 'rapportoCantiereDB';
 const DB_VERSION = 1;
 const STORES = ['cantieri', 'operatori', 'attrezzature', 'listino', 'rapporti'];
@@ -396,7 +396,10 @@ document.getElementById('fabAdd').addEventListener('click', () => {
 
 // Chiusura modali generica
 document.querySelectorAll('[data-close]').forEach(btn => {
-  btn.addEventListener('click', () => closeModal(btn.dataset.close));
+  btn.addEventListener('click', () => {
+    if (btn.dataset.close === 'modalAnagrafica') anagraficaFromRapporto = false;
+    closeModal(btn.dataset.close);
+  });
 });
 function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
 function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
@@ -555,7 +558,7 @@ function renderAnagrafiche() {
   }));
 }
 
-let anagraficaEditId = null, anagraficaEditTab = null;
+let anagraficaEditId = null, anagraficaEditTab = null, anagraficaFromRapporto = false;
 function openModalAnagrafica(tab, id) {
   anagraficaEditTab = tab; anagraficaEditId = id || null;
   const titleEl = document.getElementById('modalAnagraficaTitle');
@@ -588,6 +591,11 @@ function openModalAnagrafica(tab, id) {
   }
   openModal('modalAnagrafica');
 }
+document.getElementById('btnNuovaVoceListinoDaRapporto').addEventListener('click', () => {
+  anagraficaFromRapporto = true;
+  openModalAnagrafica('listino', null);
+});
+
 document.getElementById('btnSalvaAnagrafica').addEventListener('click', async () => {
   const tab = anagraficaEditTab;
   const nome = document.getElementById('anagNome').value.trim();
@@ -604,8 +612,18 @@ document.getElementById('btnSalvaAnagrafica').addEventListener('click', async ()
     await dbPut('listino', { id, nome, unita: document.getElementById('anagUnita').value.trim(), costoUnitario: costo, compensoUnitario: parseFloat(document.getElementById('anagCompenso').value) || 0 });
   }
   await loadAllData();
-  closeModal('modalAnagrafica'); renderAnagrafiche();
-  showToast('Salvato');
+  closeModal('modalAnagrafica');
+
+  if (anagraficaFromRapporto && tab === 'listino' && rapportoForm) {
+    // torna al rapporto in compilazione con la nuova voce già selezionata in una riga
+    rapportoForm.lavorazioniSvolte.push({ lavorazioneId: id, quantita: '' });
+    renderSubLavorazioni(); recalcTotali();
+    showToast('Voce di listino creata e aggiunta al rapporto');
+  } else {
+    renderAnagrafiche();
+    showToast('Salvato');
+  }
+  anagraficaFromRapporto = false;
 });
 
 // ============================================================
@@ -957,7 +975,10 @@ function openDettaglioRapporto(id) {
     </div>`;
   openModal('modalDettaglioRapporto');
 }
-document.getElementById('btnStampaRapportoDett').addEventListener('click', () => stampaRapporto(dettaglioRapportoId));
+document.getElementById('btnStampaRapportoDett').addEventListener('click', () => {
+  const includiEconomia = document.getElementById('chkStampaEconomiaDett').checked;
+  stampaRapporto(dettaglioRapportoId, includiEconomia);
+});
 
 // ============================================================
 // RICERCA — full-text tra tutti i rapporti salvati (tutti i cantieri)
@@ -1140,7 +1161,14 @@ function printCss() {
     footer.pf { margin-top:24px; border-top:1px solid #eee; padding-top:8px; font-size:10px; color:#999; text-align:center; }
     .photos { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }
     .photos img { width:70px; height:70px; object-fit:cover; border-radius:6px; border:1px solid #ddd; }
-    @media print { button { display:none !important; } }
+    table.gg-table th, table.gg-table td { vertical-align:top; }
+    table.gg-table td.gg-data { white-space:nowrap; font-weight:700; }
+    table.gg-table .gg-meteo { font-weight:400; color:#666; font-size:10.5px; }
+    table.gg-table td.gg-annot p { margin:0 0 4px; }
+    table.gg-table td.gg-mezzi div { margin-bottom:2px; }
+    .gg-firme { display:flex; justify-content:space-between; gap:24px; margin-top:34px; page-break-inside:avoid; }
+    .gg-firma-box { flex:1; text-align:center; font-size:11px; font-weight:700; color:#666; border-top:1px solid #999; padding-top:6px; }
+    @media print { button { display:none !important; } tr { page-break-inside:avoid; } }
   `;
 }
 function printHeaderHtml(sottotitolo) {
@@ -1161,7 +1189,7 @@ function openPrintWindow(bodyHtml, docTitle) {
   w.onload = () => { w.focus(); w.print(); };
 }
 
-function stampaRapporto(id) {
+function stampaRapporto(id, includiEconomia = true) {
   const r = state.rapporti.find(x => x.id === id);
   if (!r) return;
   const cantiere = state.cantieri.find(c => c.id === r.cantiereId) || {};
@@ -1204,13 +1232,15 @@ function stampaRapporto(id) {
   if (r.noteCSE) html += `<h2 class="pt">Note CSE</h2><p>${esc(r.noteCSE)}</p>`;
   if (r.noteCSP) html += `<h2 class="pt">Note CSP</h2><p>${esc(r.noteCSP)}</p>`;
 
-  html += `<h2 class="pt">Economia della giornata</h2>
-    <div class="p-row"><span>Manodopera</span><strong>${fmtEuro(t.manodopera)}</strong></div>
-    <div class="p-row"><span>Lavorazioni</span><strong>${fmtEuro(t.lavorazioni)}</strong></div>
-    <div class="p-row"><span>Attrezzature</span><strong>${fmtEuro(t.attrezzature)}</strong></div>
-    <div class="p-row"><span><strong>Totale costi</strong></span><strong>${fmtEuro(t.totale)}</strong></div>
-    <div class="p-row"><span>Ricavi (compensi)</span><strong>${fmtEuro(t.ricavi)}</strong></div>
-    <div class="p-row"><span><strong>Margine</strong></span><span class="${(t.margine || 0) < 0 ? 'p-margine-neg' : 'p-margine-pos'}">${fmtEuro(t.margine)}</span></div>`;
+  if (includiEconomia) {
+    html += `<h2 class="pt">Economia della giornata</h2>
+      <div class="p-row"><span>Manodopera</span><strong>${fmtEuro(t.manodopera)}</strong></div>
+      <div class="p-row"><span>Lavorazioni</span><strong>${fmtEuro(t.lavorazioni)}</strong></div>
+      <div class="p-row"><span>Attrezzature</span><strong>${fmtEuro(t.attrezzature)}</strong></div>
+      <div class="p-row"><span><strong>Totale costi</strong></span><strong>${fmtEuro(t.totale)}</strong></div>
+      <div class="p-row"><span>Ricavi (compensi)</span><strong>${fmtEuro(t.ricavi)}</strong></div>
+      <div class="p-row"><span><strong>Margine</strong></span><span class="${(t.margine || 0) < 0 ? 'p-margine-neg' : 'p-margine-pos'}">${fmtEuro(t.margine)}</span></div>`;
+  }
 
   html += printFooterHtml();
   openPrintWindow(html, `Rapporto ${cantiere.nome || ''} ${r.data}`);
@@ -1226,35 +1256,81 @@ function stampaGiornaleMensile(cantiereId, mese) {
   const cantiere = state.cantieri.find(c => c.id === cantiereId) || {};
   const rapporti = state.rapporti.filter(r => r.cantiereId === cantiereId && meseKey(r.data) === mese).sort((a, b) => a.data.localeCompare(b.data));
   if (!rapporti.length) { showToast('Nessun rapporto in questo mese'); return; }
+  const includiEconomia = document.getElementById('giornaleIncludiEconomia').checked;
+
+  const nomeOp = oid => (state.operatori.find(o => o.id === oid) || {}).nome || '—';
+  const nomeAtt = aid => (state.attrezzature.find(a => a.id === aid) || {}).nome || '—';
 
   let manodopera = 0, lavorazioni = 0, attrezzature = 0, ricavi = 0, totale = 0, giorniPioggia = 0;
-  let righe = '';
+  let righeGiornale = '', righeEconomia = '';
   rapporti.forEach(r => {
     const t = r.totali || {};
     manodopera += t.manodopera || 0; lavorazioni += t.lavorazioni || 0; attrezzature += t.attrezzature || 0;
     ricavi += t.ricavi || 0; totale += t.totale || 0;
     if ((r.meteo || '').includes('Pioggia')) giorniPioggia++;
-    const margine = (t.ricavi || 0) - (t.totale || 0);
-    righe += `<tr>
-      <td>${fmtDataIt(r.data)}</td><td>${esc(r.meteo || '')}</td>
-      <td>${(r.operatoriPresenti || []).length}</td>
-      <td>${fmtEuro(t.totale)}</td><td>${fmtEuro(t.ricavi)}</td>
-      <td class="${margine < 0 ? 'p-margine-neg' : 'p-margine-pos'}">${fmtEuro(margine)}</td>
+
+    // -- colonna "Operai e mezzi" --
+    const mezzi = [];
+    (r.operatoriPresenti || []).forEach(o => { if (o.operatoreId) mezzi.push(`${esc(nomeOp(o.operatoreId))}${o.ore ? ' — ' + esc(String(o.ore)) + ' h' : ''}`); });
+    (r.attrezzatureUso || []).forEach(a => { if (a.attrezzaturaId) mezzi.push(`${esc(nomeAtt(a.attrezzaturaId))}${a.ore ? ' — ' + esc(String(a.ore)) + ' h' : ''}`); });
+
+    // -- colonna "Annotazioni generali e speciali" --
+    let annot = '';
+    if (r.descrizione) annot += `<p>${esc(r.descrizione)}</p>`;
+    if (r.problemi) annot += `<p>⚠️ ${esc(r.problemi)}</p>`;
+    if (r.milestone) annot += `<p>🏁 ${esc(r.milestone)}</p>`;
+    if (r.visite && r.visite.length) annot += `<p>Visite: ${r.visite.map(v => esc(`${v.ruolo || ''} ${v.nome || ''}`.trim())).join(', ')}</p>`;
+    if (!annot) annot = '<p>—</p>';
+
+    righeGiornale += `<tr>
+      <td class="gg-data">${fmtDataIt(r.data)}<br/><span class="gg-meteo">${esc(r.meteo || '')}${r.temperatura !== '' && r.temperatura != null ? ' · ' + esc(String(r.temperatura)) + '°C' : ''}</span></td>
+      <td class="gg-annot">${annot}</td>
+      <td class="gg-mezzi">${mezzi.length ? mezzi.map(m => `<div>${m}</div>`).join('') : '—'}</td>
     </tr>`;
+
+    if (includiEconomia) {
+      const margine = (t.ricavi || 0) - (t.totale || 0);
+      righeEconomia += `<tr>
+        <td>${fmtDataIt(r.data)}</td>
+        <td>${(r.operatoriPresenti || []).length}</td>
+        <td>${fmtEuro(t.totale)}</td><td>${fmtEuro(t.ricavi)}</td>
+        <td class="${margine < 0 ? 'p-margine-neg' : 'p-margine-pos'}">${fmtEuro(margine)}</td>
+      </tr>`;
+    }
   });
   const margineMese = ricavi - totale;
 
-  let html = printHeaderHtml(`Giornale Lavori — ${esc(cantiere.nome || '')} — ${meseLabel(mese)}`);
-  html += `<h2 class="pt">Riepilogo mensile</h2>
-    <table class="pdt">
-      <thead><tr><th>Data</th><th>Meteo</th><th>Operatori</th><th>Costi</th><th>Ricavi</th><th>Margine</th></tr></thead>
-      <tbody>${righe}</tbody>
-      <tfoot><tr><td colspan="3">Totali (${rapporti.length} gg, ${giorniPioggia} di pioggia)</td><td>${fmtEuro(totale)}</td><td>${fmtEuro(ricavi)}</td><td class="${margineMese < 0 ? 'p-margine-neg' : 'p-margine-pos'}">${fmtEuro(margineMese)}</td></tr></tfoot>
-    </table>
-    <h2 class="pt">Dettaglio costi</h2>
-    <div class="p-row"><span>Manodopera</span><strong>${fmtEuro(manodopera)}</strong></div>
-    <div class="p-row"><span>Lavorazioni</span><strong>${fmtEuro(lavorazioni)}</strong></div>
-    <div class="p-row"><span>Attrezzature/veicoli</span><strong>${fmtEuro(attrezzature)}</strong></div>`;
+  let html = printHeaderHtml(`Giornale dei Lavori — ${esc(cantiere.nome || '')} — ${meseLabel(mese)}`);
+  html += `<div class="p-row"><span>Oggetto</span><strong>${esc(cantiere.nome || '')}${cantiere.indirizzo ? ' · ' + esc(cantiere.indirizzo) : ''}</strong></div>`;
+  if (cantiere.committente) html += `<div class="p-row"><span>Committente</span><strong>${esc(cantiere.committente)}</strong></div>`;
+  if (cantiere.dl) html += `<div class="p-row"><span>Direttore dei Lavori</span><strong>${esc(cantiere.dl)}</strong></div>`;
+  if (cantiere.cse) html += `<div class="p-row"><span>CSE</span><strong>${esc(cantiere.cse)}</strong></div>`;
+  if (cantiere.csp) html += `<div class="p-row"><span>CSP</span><strong>${esc(cantiere.csp)}</strong></div>`;
+
+  html += `<h2 class="pt">Giornale dei Lavori — ${meseLabel(mese)}</h2>
+    <table class="pdt gg-table">
+      <thead><tr><th style="width:15%;">Data e meteo</th><th>Annotazioni generali e speciali</th><th style="width:23%;">Operai e mezzi</th></tr></thead>
+      <tbody>${righeGiornale}</tbody>
+    </table>`;
+
+  if (includiEconomia) {
+    html += `<h2 class="pt">Economia mensile</h2>
+      <table class="pdt">
+        <thead><tr><th>Data</th><th>Operatori</th><th>Costi</th><th>Ricavi</th><th>Margine</th></tr></thead>
+        <tbody>${righeEconomia}</tbody>
+        <tfoot><tr><td colspan="2">Totali (${rapporti.length} gg, ${giorniPioggia} di pioggia)</td><td>${fmtEuro(totale)}</td><td>${fmtEuro(ricavi)}</td><td class="${margineMese < 0 ? 'p-margine-neg' : 'p-margine-pos'}">${fmtEuro(margineMese)}</td></tr></tfoot>
+      </table>
+      <h2 class="pt">Dettaglio costi</h2>
+      <div class="p-row"><span>Manodopera</span><strong>${fmtEuro(manodopera)}</strong></div>
+      <div class="p-row"><span>Lavorazioni</span><strong>${fmtEuro(lavorazioni)}</strong></div>
+      <div class="p-row"><span>Attrezzature/veicoli</span><strong>${fmtEuro(attrezzature)}</strong></div>`;
+  }
+
+  html += `<div class="gg-firme">
+    <div class="gg-firma-box"><span>L'IMPRESA</span></div>
+    <div class="gg-firma-box"><span>IL DIRETTORE DEI LAVORI</span></div>
+  </div>`;
+
   html += printFooterHtml();
   openPrintWindow(html, `Giornale Lavori ${cantiere.nome || ''} ${meseLabel(mese)}`);
 }

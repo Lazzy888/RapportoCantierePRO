@@ -1,3 +1,9 @@
+v2.4 — 2 agosto 2026
+- Giornale dei Lavori mensile riprogettato in formato "giorno per giorno" (Data e meteo · Annotazioni generali e speciali · Operai e mezzi), simile al modello ufficiale usato in cantiere, con riquadri firma finali "L'Impresa" / "Il Direttore dei Lavori".
+- Nuova checkbox "Includi economia di cantiere (costi/ricavi)" nella stampa del Giornale dei Lavori mensile: se disattivata, la stampa riporta solo la descrizione dei lavori, senza importi.
+- Nuova checkbox "Includi economia della giornata" nella stampa del singolo rapporto (Dettaglio rapporto → PDF).
+- Nel form di compilazione rapporto, nuovo pulsante "Nuova voce nel listino" nella sezione Lavorazioni svolte: permette di creare al volo una voce di Anagrafica → Listino senza uscire dal rapporto; la voce creata viene aggiunta automaticamente al rapporto in corso.
+
 v2.3 — 26 luglio 2026
 - Corretti gli avvisi di accessibilità rilevati da Lighthouse: rimosso maximum-scale=1 dal viewport (impediva lo zoom con le dita, penalizzando chi ha difficoltà visive); scurito lo sfondo dell'header e il badge cantiere attivo (ora usano --primary-d invece di --primary) e il colore della voce attiva nella barra in basso, per un rapporto di contrasto testo/sfondo conforme alla soglia 4.5:1 richiesta dalle linee guida di accessibilità (WCAG AA).
 
