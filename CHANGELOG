@@ -1,3 +1,8 @@
+v2.6 — 2 agosto 2026
+- Nuovo frontespizio del Giornale dei Lavori mensile: pagina di copertina dedicata (con interruzione pagina) con dati del cantiere, Committente, Impresa esecutrice, Direttore Lavori/CSE/CSP e riquadri firma "L'Impresa" / "Il Direttore dei Lavori"; attivabile/disattivabile con una nuova checkbox "Includi frontespizio" nella vista Riepilogo.
+- Nuovo campo "Impresa esecutrice" nell'anagrafica cantiere.
+- Rifatte le icone maskable dell'app (192px e 512px): rimosso il badge "PRO" che si sovrapponeva alla scritta "CANTIERI" rendendola illeggibile; ora l'icona mostra solo il simbolo (casco + tavoletta) ingrandito e centrato nella safe zone, per una resa nitida anche mascherata dal sistema operativo (Android/iOS).
+
 v2.5 — 2 agosto 2026
 - Manuale d'uso integrato completamente riscritto e molto più dettagliato, pensato per chi usa l'app per la prima volta ("a prova di neofita"): nuovo indice cliccabile, nuove sezioni dedicate a creazione cantiere, anagrafiche, consultazione/modifica rapporti, licenza d'uso e domande frequenti; istruzioni passo-per-passo espanse per la compilazione del rapporto, la stampa PDF, il backup/sincronizzazione tra dispositivi e la gestione degli aggiornamenti.
 

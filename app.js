@@ -6,7 +6,7 @@
 // Tutti i diritti riservati – All rights reserved.
 // ============================================================
 
-const APP_VERSION = '2.5';
+const APP_VERSION = '2.6';
 const DB_NAME = 'rapportoCantiereDB';
 const DB_VERSION = 1;
 const STORES = ['cantieri', 'operatori', 'attrezzature', 'listino', 'rapporti'];
@@ -465,6 +465,7 @@ function openModalCantiere(id) {
   document.getElementById('cantiereNome').value = c ? c.nome : '';
   document.getElementById('cantiereIndirizzo').value = c ? c.indirizzo || '' : '';
   document.getElementById('cantiereCommittente').value = c ? c.committente || '' : '';
+  document.getElementById('cantiereImpresa').value = c ? c.impresa || '' : '';
   document.getElementById('cantiereDL').value = c ? c.dl || '' : '';
   document.getElementById('cantiereCSE').value = c ? c.cse || '' : '';
   document.getElementById('cantiereCSP').value = c ? c.csp || '' : '';
@@ -482,6 +483,7 @@ document.getElementById('btnSalvaCantiere').addEventListener('click', async () =
     id, nome,
     indirizzo: document.getElementById('cantiereIndirizzo').value.trim(),
     committente: document.getElementById('cantiereCommittente').value.trim(),
+    impresa: document.getElementById('cantiereImpresa').value.trim(),
     dl: document.getElementById('cantiereDL').value.trim(),
     cse: document.getElementById('cantiereCSE').value.trim(),
     csp: document.getElementById('cantiereCSP').value.trim(),
@@ -1169,6 +1171,23 @@ function printCss() {
     .gg-firme { display:flex; justify-content:space-between; gap:24px; margin-top:34px; page-break-inside:avoid; }
     .gg-firma-box { flex:1; text-align:center; font-size:11px; font-weight:700; color:#666; border-top:1px solid #999; padding-top:6px; }
     @media print { button { display:none !important; } tr { page-break-inside:avoid; } }
+
+    .fp-page { page-break-after: always; min-height: 246mm; display:flex; flex-direction:column; }
+    .fp-band { background: linear-gradient(135deg, #e65100, #bf360c); border-radius: 14px; padding: 26px 28px; color:#fff; display:flex; align-items:center; gap:18px; margin-bottom: 28px; }
+    .fp-band img { width:56px; height:56px; border-radius:14px; flex-shrink:0; }
+    .fp-band-txt { flex:1; }
+    .fp-eyebrow { font-size:11px; letter-spacing:2px; text-transform:uppercase; opacity:.85; margin:0 0 4px; }
+    .fp-title { font-size:28px; font-weight:900; margin:0; letter-spacing:.5px; }
+    .fp-cantiere { font-size:14px; font-weight:600; margin:6px 0 0; opacity:.95; }
+    .fp-info { border:1px solid #ffcc80; border-radius:10px; padding:4px 18px; margin-bottom:26px; }
+    .fp-info .p-row span { color:#8d6e63; }
+    .fp-info .p-row strong { color:#212121; }
+    .fp-meta { text-align:center; color:#bf360c; font-weight:800; font-size:13px; letter-spacing:1px; text-transform:uppercase; margin-bottom:auto; }
+    .fp-firme { display:flex; justify-content:space-between; gap:28px; margin-top:60px; page-break-inside:avoid; }
+    .fp-firma-box { flex:1; text-align:center; }
+    .fp-firma-label { font-size:11px; font-weight:800; letter-spacing:1px; text-transform:uppercase; color:#bf360c; margin-bottom:34px; }
+    .fp-firma-line { border-top:1.5px solid #999; padding-top:6px; font-size:12px; color:#333; min-height:14px; }
+    .fp-firma-name { font-weight:700; }
   `;
 }
 function printHeaderHtml(sottotitolo) {
@@ -1252,11 +1271,45 @@ document.getElementById('btnStampaGiornaleMensile').addEventListener('click', ()
   stampaGiornaleMensile(cantiereId, mese);
 });
 
+function frontespizioHtml(cantiere, meseLabelTxt) {
+  let info = '';
+  if (cantiere.indirizzo) info += `<div class="p-row"><span>Indirizzo</span><strong>${esc(cantiere.indirizzo)}</strong></div>`;
+  if (cantiere.committente) info += `<div class="p-row"><span>Committente</span><strong>${esc(cantiere.committente)}</strong></div>`;
+  if (cantiere.impresa) info += `<div class="p-row"><span>Impresa esecutrice</span><strong>${esc(cantiere.impresa)}</strong></div>`;
+  if (cantiere.dl) info += `<div class="p-row"><span>Direttore dei Lavori</span><strong>${esc(cantiere.dl)}</strong></div>`;
+  if (cantiere.cse) info += `<div class="p-row"><span>CSE</span><strong>${esc(cantiere.cse)}</strong></div>`;
+  if (cantiere.csp) info += `<div class="p-row"><span>CSP</span><strong>${esc(cantiere.csp)}</strong></div>`;
+
+  return `<div class="fp-page">
+    <div class="fp-band">
+      <img src="assets/icon-192.png"/>
+      <div class="fp-band-txt">
+        <p class="fp-eyebrow">Rapporto Cantiere PRO</p>
+        <h1 class="fp-title">Giornale dei Lavori</h1>
+        <p class="fp-cantiere">${esc(cantiere.nome || '')}</p>
+      </div>
+    </div>
+    <div class="fp-info">${info}</div>
+    <p class="fp-meta">Periodo di riferimento · ${esc(meseLabelTxt)}</p>
+    <div class="fp-firme">
+      <div class="fp-firma-box">
+        <div class="fp-firma-label">L'Impresa</div>
+        <div class="fp-firma-line">${cantiere.impresa ? `<span class="fp-firma-name">${esc(cantiere.impresa)}</span>` : '&nbsp;'}</div>
+      </div>
+      <div class="fp-firma-box">
+        <div class="fp-firma-label">Il Direttore dei Lavori</div>
+        <div class="fp-firma-line">${cantiere.dl ? `<span class="fp-firma-name">${esc(cantiere.dl)}</span>` : '&nbsp;'}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
 function stampaGiornaleMensile(cantiereId, mese) {
   const cantiere = state.cantieri.find(c => c.id === cantiereId) || {};
   const rapporti = state.rapporti.filter(r => r.cantiereId === cantiereId && meseKey(r.data) === mese).sort((a, b) => a.data.localeCompare(b.data));
   if (!rapporti.length) { showToast('Nessun rapporto in questo mese'); return; }
   const includiEconomia = document.getElementById('giornaleIncludiEconomia').checked;
+  const includiFrontespizio = document.getElementById('giornaleIncludiFrontespizio').checked;
 
   const nomeOp = oid => (state.operatori.find(o => o.id === oid) || {}).nome || '—';
   const nomeAtt = aid => (state.attrezzature.find(a => a.id === aid) || {}).nome || '—';
@@ -1300,7 +1353,8 @@ function stampaGiornaleMensile(cantiereId, mese) {
   });
   const margineMese = ricavi - totale;
 
-  let html = printHeaderHtml(`Giornale dei Lavori — ${esc(cantiere.nome || '')} — ${meseLabel(mese)}`);
+  let html = includiFrontespizio ? frontespizioHtml(cantiere, meseLabel(mese)) : '';
+  html += printHeaderHtml(`Giornale dei Lavori — ${esc(cantiere.nome || '')} — ${meseLabel(mese)}`);
   html += `<div class="p-row"><span>Oggetto</span><strong>${esc(cantiere.nome || '')}${cantiere.indirizzo ? ' · ' + esc(cantiere.indirizzo) : ''}</strong></div>`;
   if (cantiere.committente) html += `<div class="p-row"><span>Committente</span><strong>${esc(cantiere.committente)}</strong></div>`;
   if (cantiere.dl) html += `<div class="p-row"><span>Direttore dei Lavori</span><strong>${esc(cantiere.dl)}</strong></div>`;

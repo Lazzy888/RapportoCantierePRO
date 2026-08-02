@@ -41,7 +41,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16x16.png"/>
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png"/>
 <meta name="theme-color" content="#e65100"/>
-<link rel="stylesheet" href="style.css?v=2.5"/>
+<link rel="stylesheet" href="style.css?v=2.6"/>
 </head>
 <body>
 
@@ -137,6 +137,9 @@
       <select id="riepilogoCantiere"></select>
       <select id="riepilogoMese"></select>
     </div>
+    <label class="chk-row" for="giornaleIncludiFrontespizio">
+      <input type="checkbox" id="giornaleIncludiFrontespizio" checked/> Includi frontespizio (pagina di firma Impresa/Direttore Lavori)
+    </label>
     <label class="chk-row" for="giornaleIncludiEconomia">
       <input type="checkbox" id="giornaleIncludiEconomia" checked/> Includi economia di cantiere (costi/ricavi) nella stampa
     </label>
@@ -217,6 +220,7 @@
       <div class="form-group"><label>Nome cantiere *</label><input id="cantiereNome" placeholder="Es. Cantiere Via Roma"/></div>
       <div class="form-group"><label>Indirizzo</label><input id="cantiereIndirizzo"/></div>
       <div class="form-group"><label>Committente</label><input id="cantiereCommittente"/></div>
+      <div class="form-group"><label>Impresa esecutrice</label><input id="cantiereImpresa" placeholder="Es. Rossi Costruzioni S.r.l."/></div>
       <div class="form-row">
         <div class="form-group"><label>Direttore Lavori</label><input id="cantiereDL"/></div>
         <div class="form-group"><label>CSE</label><input id="cantiereCSE"/></div>
@@ -658,6 +662,6 @@
 
 <div id="toast"></div>
 
-<script src="app.js?v=2.5"></script>
+<script src="app.js?v=2.6"></script>
 </body>
 </html>
