@@ -1,5 +1,5 @@
 // ============================================================
-// Rapporto Cantiere PRO v2.3 — Service Worker
+// Rapporto Cantiere PRO v2.5 — Service Worker
 // Copyright (c) 2026 Lazzaro Serva - Centola
 // Via Tasso, 28 – 84051 CENTOLA (SA) – Italia
 // http://www.graficaesiti.it/
@@ -8,7 +8,7 @@
 
 const CACHE_NAME = 'rapporto-cantiere-v2.5';
 const ASSETS = [
-  './', './index.html', './style.css?v=2.3', './app.js?v=2.3', './manifest.json',
+  './', './index.html', './style.css?v=2.5', './app.js?v=2.5', './manifest.json',
   './assets/icon-192.png', './assets/icon-512.png',
   './assets/icon-192-maskable.png', './assets/icon-512-maskable.png',
   './assets/apple-touch-icon.png', './assets/favicon.ico',

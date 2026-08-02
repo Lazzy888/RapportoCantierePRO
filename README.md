@@ -1,15 +1,15 @@
-# 🏗️ Rapporto Cantiere PRO v2.3
+# 🏗️ Rapporto Cantiere PRO v2.5
 
 PWA offline-first per la gestione di rapporti giornalieri di cantiere: cantieri multipli, operatori, attrezzature/veicoli, listino lavorazioni, DDT, foto, calcolo automatico dei costi, riepilogo mensile e sincronizzazione tra dispositivi via export/import JSON.
 
 | | |
 |---|---|
-| **Versione** | 2.3 |
+| **Versione** | 2.5 |
 | **Autore** | Lazzaro Serva — [www.graficaesiti.it](http://www.graficaesiti.it/) |
 | **Licenza** | Privato – Tutti i diritti riservati |
 | **Stack** | HTML/CSS/JS vanilla, IndexedDB, Service Worker |
 
-## Funzionalità principali (v2.3)
+## Funzionalità principali (v2.5)
 
 - Gestione cantieri multipli con selezione del cantiere "attivo"
 - Anagrafiche riutilizzabili: operatori, attrezzature/veicoli, listino lavorazioni (con costo e compenso unitario)
@@ -19,12 +19,14 @@ PWA offline-first per la gestione di rapporti giornalieri di cantiere: cantieri 
 - Calcolo automatico di costi (manodopera, lavorazioni, attrezzature), ricavi (compensi) e margine, giornaliero e mensile
 - Storico rapporti filtrabile per mese
 - Riepilogo mensile per cantiere (totali, margine, ore per operatore, giorni di pioggia)
-- Stampa PDF (dialog di stampa del browser) del singolo rapporto e del giornale lavori mensile
+- Stampa PDF (dialog di stampa del browser) del singolo rapporto e del giornale lavori mensile, entrambi con opzione per includere o escludere l'economia (costi/ricavi) dalla stampa
+- Giornale dei Lavori mensile in formato giorno-per-giorno (data/meteo, annotazioni, operai e mezzi) con riquadri firma "L'Impresa"/"Il Direttore dei Lavori", simile al modello ufficiale di cantiere
+- Creazione al volo di una nuova voce di listino direttamente dal form di compilazione rapporto, senza uscire dal rapporto in corso
 - Export JSON: backup completo o solo cantiere attivo
 - Import JSON con scelta della strategia sui conflitti (mantieni/sovrascrivi)
 - Completamente offline (IndexedDB), Service Worker con banner di aggiornamento non invasivo
 - Bottone "Cancella cache e aggiorna versione" per forzare il refresh tecnico senza perdere i dati
-- Manuale d'uso integrato con guida operativa passo-passo e sezione Privacy/GDPR
+- Manuale d'uso integrato molto dettagliato, con indice cliccabile, guida operativa passo-passo pensata anche per chi usa l'app per la prima volta, e sezione Privacy/GDPR
 - **Accesso protetto da chiave di attivazione, verificata server-side**: attivazione tramite un piccolo Worker Cloudflare (repository separato `rc-licenze-worker/`), che gestisce le licenze, il limite tentativi/blocco temporaneo e i dati dell'intestatario (ragione sociale, referente) — mai memorizzati nel codice della PWA. L'app resta offline dopo la prima attivazione, con rivalidazione periodica automatica quando c'è rete.
 - **Date di abilitazione mostrate dopo lo sblocco** e **avviso discreto** quando la licenza scade entro 30 giorni
 - **Personalizzazione della licenza**: ragione sociale e nominativo del referente vengono mostrati in Impostazioni → Licenza e riportati automaticamente nell'intestazione dei documenti/PDF esportati.
@@ -85,12 +87,11 @@ rapporto-cantiere/
 - Impostazioni → Licenza → "Cambia chiave di attivazione" permette di
   reinserire una chiave diversa (richiede connessione).
 
-## Note per gli sviluppi futuri (v2.3+)
+## Note per gli sviluppi futuri (v2.5+)
 
 - Export foto/DDT in ZIP separato (JSZip) invece di base64 inline nel JSON
 - Firma digitale (canvas) su rapporto e DDT
 - Registro scadenze documenti (DURC, POS, PSC, certificazioni)
 - Notifiche PWA per scadenze e promemoria
-- Opzione "Stampa senza costi" per subappaltatori/enti esterni
 - Auto-meteo via geolocalizzazione (API Open-Meteo)
 - Dettatura vocale nel campo descrizione
