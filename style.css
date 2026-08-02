@@ -273,9 +273,12 @@ fieldset.sub-list legend { font-size:var(--fs-label); font-weight:800; color:var
 .author-line { font-size:14px; color:var(--text); font-weight:600; margin-bottom:3px; }
 .author-rights { background:#fff3e0; border:1.5px solid #ffb74d; border-radius:10px; padding:9px 13px; font-size:13px; color:#7c3e00; line-height:1.5; }
 .help-section { margin-bottom:18px; }
-.help-section h3 { font-size:15px; color:var(--primary-d); margin:0 0 6px; }
+.help-section h3 { font-size:15px; color:var(--primary-d); margin:0 0 6px; scroll-margin-top:12px; }
 .help-section p, .help-section li { font-size:13.5px; line-height:1.55; color:var(--text2); }
 .help-section ul, .help-section ol { padding-left:20px; margin:6px 0; }
+.help-section a { color:var(--primary-d); font-weight:700; }
+#indice ol { padding-left:22px; }
+#indice li { margin-bottom:3px; }
 
 /* ── Photo thumbnails ── */
 .photo-grid { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }

@@ -1,3 +1,6 @@
+v2.5 — 2 agosto 2026
+- Manuale d'uso integrato completamente riscritto e molto più dettagliato, pensato per chi usa l'app per la prima volta ("a prova di neofita"): nuovo indice cliccabile, nuove sezioni dedicate a creazione cantiere, anagrafiche, consultazione/modifica rapporti, licenza d'uso e domande frequenti; istruzioni passo-per-passo espanse per la compilazione del rapporto, la stampa PDF, il backup/sincronizzazione tra dispositivi e la gestione degli aggiornamenti.
+
 v2.4 — 2 agosto 2026
 - Giornale dei Lavori mensile riprogettato in formato "giorno per giorno" (Data e meteo · Annotazioni generali e speciali · Operai e mezzi), simile al modello ufficiale usato in cantiere, con riquadri firma finali "L'Impresa" / "Il Direttore dei Lavori".
 - Nuova checkbox "Includi economia di cantiere (costi/ricavi)" nella stampa del Giornale dei Lavori mensile: se disattivata, la stampa riporta solo la descrizione dei lavori, senza importi.

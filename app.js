@@ -6,7 +6,7 @@
 // Tutti i diritti riservati – All rights reserved.
 // ============================================================
 
-const APP_VERSION = '2.4';
+const APP_VERSION = '2.5';
 const DB_NAME = 'rapportoCantiereDB';
 const DB_VERSION = 1;
 const STORES = ['cantieri', 'operatori', 'attrezzature', 'listino', 'rapporti'];
