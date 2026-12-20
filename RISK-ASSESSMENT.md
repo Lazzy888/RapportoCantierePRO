@@ -1,4 +1,4 @@
-# Valutazione dei rischi — Rapporto Cantiere PRO v2.7
+# Valutazione dei rischi — Rapporto Cantiere PRO v2.7.1
 
 - **Superficie di attacco:** la PWA opera offline sul dispositivo dell'utente; non espone porte di rete lato client. Esposti in rete: il Worker (Cloudflare) con le API `/api/activate`, `/api/revalidate` e il pannello `/admin` protetto da password.
 - **Dati trattati:** dati di cantiere (cantieri, rapporti, anagrafiche, foto) solo sul dispositivo (IndexedDB), mai inviati. Al server arrivano solo: chiave di attivazione (solo all'attivazione, salvata come hash SHA-256), codice casuale del dispositivo, token di sessione (salvato come hash). Il server conserva ragione sociale, referente, date di validità, numero massimo di dispositivi, elenco dispositivi (codice, data attivazione, ultima verifica) e, per pochi minuti, l'IP per il blocco tentativi.

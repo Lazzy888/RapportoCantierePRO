@@ -13,7 +13,7 @@ A partire dalla v2.0, le licenze sono gestite dal **Worker Cloudflare**
   `rc-licenze-worker/PRIVACY-LICENZE.md` (bozza — da far rivedere da un
   consulente privacy prima dell'uso reale).
 
-- **Dispositivi** (v2.7): dal pannello `/admin`, pulsante «📱 Dispositivi» per vedere quelli attivi, «Rimuovi» per liberarne uno, «♻️ Azzera dispositivi» per liberarli tutti (il cliente reinserisce la chiave). Il massimo per chiave si imposta nel campo «Dispositivi» (1–20, default 3).
+- **Dispositivi** (v2.7.1): dal pannello `/admin`, pulsante «📱 Dispositivi» per vedere quelli attivi, «Rimuovi» per liberarne uno, «♻️ Azzera dispositivi» per liberarli tutti (il cliente reinserisce la chiave). Il massimo per chiave si imposta nel campo «Dispositivi» (1–20, default 3).
 - Un rinnovo (nuova data di fine) non richiede di reinserire la chiave: all'apertura online l'app si riabilita da sola.
 
 > Le versioni precedenti (v1.3/v1.4, mai distribuite) usavano chiavi con

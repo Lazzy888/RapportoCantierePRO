@@ -1,5 +1,5 @@
 /* ============================================================
-   Rapporto Cantiere PRO v2.7
+   Rapporto Cantiere PRO v2.7.1
    Copyright (c) 2026 Lazzaro Serva - Centola
    http://www.graficaesiti.it/
    Tutti i diritti riservati – All rights reserved.
@@ -134,7 +134,10 @@ header.topbar .icon-btn:active { background:rgba(0,0,0,.32); }
 .status-dot.offline { background:#ffcdd2; }
 
 /* ── Main / views ── */
-main { flex:1; overflow-y:auto; padding:14px 14px 90px; -webkit-overflow-scrolling:touch; }
+/* #appShell avvolge header/main/nav: deve essere a sua volta un contenitore flex alto quanto la finestra,
+   altrimenti <main> cresce col contenuto, body ha overflow:hidden e la pagina non scorre. */
+#appShell { flex:1; min-height:0; display:flex; flex-direction:column; }
+main { flex:1; min-height:0; overflow-y:auto; padding:14px 14px 90px; -webkit-overflow-scrolling:touch; }
 .view { display:none; }
 .view.active { display:block; }
 

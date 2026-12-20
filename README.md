@@ -1,15 +1,15 @@
-# 🏗️ Rapporto Cantiere PRO v2.7
+# 🏗️ Rapporto Cantiere PRO v2.7.1
 
 PWA offline-first per la gestione di rapporti giornalieri di cantiere: cantieri multipli, operatori, attrezzature/veicoli, listino lavorazioni, DDT, foto, calcolo automatico dei costi, riepilogo mensile e sincronizzazione tra dispositivi via export/import JSON.
 
 | | |
 |---|---|
-| **Versione** | 2.7 |
+| **Versione** | 2.7.1 |
 | **Autore** | Lazzaro Serva — [www.graficaesiti.it](http://www.graficaesiti.it/) |
 | **Licenza** | Privato – Tutti i diritti riservati |
 | **Stack** | HTML/CSS/JS vanilla, IndexedDB, Service Worker |
 
-## Funzionalità principali (v2.7)
+## Funzionalità principali (v2.7.1)
 
 - Gestione cantieri multipli con selezione del cantiere "attivo"
 - Anagrafiche riutilizzabili: operatori, attrezzature/veicoli, listino lavorazioni (con costo e compenso unitario)
@@ -93,16 +93,16 @@ rapporto-cantiere/
 - Impostazioni → Licenza → "Cambia chiave di attivazione" permette di
   reinserire una chiave diversa (richiede connessione).
 
-## Contatore dispositivi (v2.7)
+## Contatore dispositivi (v2.7.1)
 
 - Ogni chiave ha un numero massimo di dispositivi (default 3, da 1 a 20, modificabile dal pannello `/admin`).
 - L'app genera un codice casuale per dispositivo (localStorage, chiave separata, mai incluso nei backup JSON).
 - Stesso dispositivo = stesso posto: riattivare non ne consuma un altro. Limite raggiunto → messaggio «N su M», senza penalità sul blocco tentativi.
 - Dal pannello: «Dispositivi» (elenco), «Rimuovi» (uno) e «Azzera dispositivi» (tutti); revoca, rigenera ed elimina azzerano comunque i dispositivi.
 
-## Ordine di rilascio v2.7
+## Ordine di rilascio v2.7.1
 
-1. Rilasciare il Worker v12 (`rc-licenze-worker`, con `public/` già allineata alla PWA 2.7) — i client 2.3–2.6 già installati continuano a funzionare (migrazione automatica dei token e contatore).
+1. Rilasciare il Worker v12 (`rc-licenze-worker`, con `public/` già allineata alla PWA 2.7.1) — i client 2.3–2.6 già installati continuano a funzionare (migrazione automatica dei token e contatore).
 2. Verificare `https://<worker>/api/ping` → `{"ok":true,"v":"12"}`.
 3. Commit di questa PWA nel repository GitHub.
 

@@ -1,3 +1,7 @@
+v2.7.1 — 20 dicembre 2026
+- Corretto lo scorrimento delle pagine: il contenitore #appShell (introdotto con il gate di licenza) non era un contenitore flex alto quanto la finestra, quindi <main> cresceva col contenuto e, con body a overflow:hidden, le pagine lunghe (come Impostazioni) non scorrevano fino in fondo. Difetto presente anche nella v2.6.
+- Nessun'altra modifica rispetto alla v2.7; compatibile con il Worker licenze v12.
+
 v2.7 — 20 dicembre 2026
 Allineamento completo alla skill graficaesiti-pwa e al Cyber Resilience Act. Da rilasciare INSIEME al Worker licenze v12.
 - Licenza, contatore dispositivi (C13): ogni chiave è attiva su un numero massimo di dispositivi (di norma 3). Impostazioni → Licenza mostra «Dispositivi attivi: N su M». L'app genera un codice casuale del dispositivo (chiave separata dai backup) e lo invia all'attivazione e alle verifiche. Messaggi dedicati per limite raggiunto e dispositivo disattivato.

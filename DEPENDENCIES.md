@@ -1,4 +1,4 @@
-# Dipendenze esterne — Rapporto Cantiere PRO v2.7 (PWA + Worker licenze v12)
+# Dipendenze esterne — Rapporto Cantiere PRO v2.7.1 (PWA + Worker licenze v12)
 
 | Libreria/Servizio | Versione | Tipo | Licenza | Uso | Fonte | Ultimo controllo CVE |
 |---|---|---|---|---|---|---|

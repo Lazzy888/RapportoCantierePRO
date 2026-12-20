@@ -1,12 +1,12 @@
 // ============================================================
-// Rapporto Cantiere PRO v2.7 — Logica applicativa
+// Rapporto Cantiere PRO v2.7.1 — Logica applicativa
 // Copyright (c) 2026 Lazzaro Serva - Centola
 // Via Tasso, 28 – 84051 CENTOLA (SA) – Italia
 // http://www.graficaesiti.it/
 // Tutti i diritti riservati – All rights reserved.
 // ============================================================
 
-const APP_VERSION = '2.7';
+const APP_VERSION = '2.7.1';
 const DB_NAME = 'rapportoCantiereDB';
 const DB_VERSION = 1;
 const STORES = ['cantieri', 'operatori', 'attrezzature', 'listino', 'rapporti'];
