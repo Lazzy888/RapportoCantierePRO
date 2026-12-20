@@ -1,6 +1,6 @@
 <!--
   ============================================================
-  Rapporto Cantiere PRO v2.5 — Gestione offline-first cantieri
+  Rapporto Cantiere PRO v2.7 — Gestione offline-first cantieri
   Copyright (c) 2026 Lazzaro Serva - Centola
   Via Tasso, 28 – 84051 CENTOLA (SA) – Italia
   http://www.graficaesiti.it/
@@ -27,12 +27,12 @@
            font-src 'self';
            img-src 'self' data: blob:;
            media-src 'self' blob:;
-           connect-src 'self' https://rapporto-cantiere-pro.algoritmosoftware.workers.dev;
+           connect-src 'self';
            worker-src 'self';
            manifest-src 'self';"/>
 <meta name="referrer" content="no-referrer"/>
 <meta http-equiv="Permissions-Policy"
-  content="microphone=(), camera=(self), geolocation=(self), payment=(), usb=(), bluetooth=()"/>
+  content="microphone=(), camera=(), geolocation=(), payment=(), usb=(), bluetooth=()"/>
 <meta http-equiv="X-Content-Type-Options" content="nosniff"/>
 
 <link rel="manifest" href="manifest.json"/>
@@ -41,7 +41,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16x16.png"/>
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png"/>
 <meta name="theme-color" content="#e65100"/>
-<link rel="stylesheet" href="style.css?v=2.6"/>
+<link rel="stylesheet" href="style.css?v=2.7"/>
 </head>
 <body>
 
@@ -51,6 +51,7 @@
     <img src="assets/icon-512.png" class="splash-icon" alt="Rapporto Cantiere PRO"/>
     <div class="splash-author">
       <div>© 2026 Lazzaro Serva - Centola</div>
+      <div>Via Tasso, 28 – 84051 CENTOLA (SA) – Italia</div>
       <div>www.graficaesiti.it</div>
     </div>
     <div class="splash-title">RAPPORTO CANTIERE PRO</div>
@@ -185,6 +186,7 @@
       <div class="card-row"><span>Ragione sociale</span><span class="chip" id="licenseRagioneSocialeChip">—</span></div>
       <div class="card-row"><span>Referente</span><span class="chip" id="licenseReferenteChip">—</span></div>
       <div class="card-row"><span>Abilitazione fino al</span><span class="chip" id="licenseExpiryChip">—</span></div>
+      <div class="card-row"><span>Dispositivi attivi</span><span class="chip" id="licenseDevicesChip">—</span></div>
       <div class="card-row"><span>Ultima verifica</span><span class="chip" id="licenseLastCheckChip">—</span></div>
       <p style="font-size:var(--fs-small);color:var(--text2);margin:10px 0;">
         L'app verifica automaticamente la licenza quando c'è connessione internet. Se l'amministratore ha appena rinnovato la tua chiave e non vuoi aspettare, tocca <strong>"Verifica adesso"</strong>.
@@ -410,7 +412,7 @@
           <div class="author-app-icon">🏗️</div>
           <div class="author-app-info">
             <div class="author-app-name">Rapporto Cantiere PRO <span class="author-ver-badge" id="helpVersionBadge">v…</span></div>
-            <div class="author-app-sub">Produzione Software — Luglio 2026</div>
+            <div class="author-app-sub">Produzione Software — Dicembre 2026</div>
           </div>
         </div>
         <div class="author-details">
@@ -438,6 +440,9 @@
           <li><a href="#cache-vecchia">L'app sembra "vecchia" dopo un aggiornamento?</a></li>
           <li><a href="#licenza">La licenza d'uso: attivazione e rinnovo</a></li>
           <li><a href="#privacy">Privacy e protezione dei dati (GDPR)</a></li>
+          <li><a href="#sicurezza">Sicurezza e segnalazioni</a></li>
+          <li><a href="#terze-parti">Componenti di terze parti</a></li>
+          <li><a href="#condizioni">Condizioni d'uso e responsabilità</a></li>
           <li><a href="#play-protect">Avviso "app non sicura" — non è un virus</a></li>
           <li><a href="#installazione">Installare l'app sul telefono o sul computer</a></li>
           <li><a href="#faq">Domande frequenti</a></li>
@@ -601,28 +606,58 @@
       </div>
 
       <div class="help-section" id="licenza">
-        <h3>🔑 La licenza d'uso: attivazione e rinnovo</h3>
+        <h3>🔑 La licenza d'uso: attivazione, dispositivi e rinnovo</h3>
         <p>Questa app richiede una <strong>chiave di attivazione</strong> per essere utilizzata, fornita da chi te l'ha consegnata (l'amministratore/produttore). La chiave ha una data di inizio e una data di fine validità, e va rinnovata periodicamente.</p>
-        <p>In <strong>⚙️ Impostazioni → 🔑 Licenza</strong> trovi sempre lo stato aggiornato: <em>Ragione sociale</em> e <em>Referente</em> a cui è intestata la chiave, <em>Abilitazione fino al</em> (data di scadenza) e <em>Ultima verifica</em> (l'ultima volta che l'app ha controllato online che la chiave sia ancora valida).</p>
+        <p>In <strong>⚙️ Impostazioni → 🔑 Licenza</strong> trovi sempre lo stato aggiornato: <em>Ragione sociale</em> e <em>Referente</em> a cui è intestata la chiave, <em>Abilitazione fino al</em> (data di scadenza), <em>Dispositivi attivi</em> (ad esempio <strong>2 su 3</strong>: quanti dispositivi stanno usando questa chiave sul massimo consentito) e <em>Ultima verifica</em> (l'ultima volta che l'app ha controllato online che la chiave sia ancora valida).</p>
         <ul>
-          <li><strong>Verifica automatica:</strong> ogni volta che il dispositivo ha connessione internet, l'app controlla in automatico, in modo silenzioso, che la licenza sia ancora valida — non devi fare nulla. Se l'amministratore ha appena rinnovato la tua chiave e non vuoi aspettare il controllo automatico, tocca <strong>"🔄 Verifica adesso"</strong> per aggiornare subito la data di scadenza mostrata.</li>
+          <li><strong>Numero di dispositivi:</strong> ogni chiave può essere attiva su un numero massimo di dispositivi (di norma 3). Riattivare la stessa chiave sullo stesso dispositivo non occupa un posto in più. Se il limite è raggiunto, l'app lo comunica: l'amministratore può liberare un dispositivo oppure azzerarli tutti.</li>
+          <li><strong>Verifica automatica:</strong> ogni volta che il dispositivo ha connessione internet, l'app controlla in automatico, in modo silenzioso, che la licenza sia ancora valida — non devi fare nulla. Se l'amministratore ha appena rinnovato la tua chiave e non vuoi aspettare il controllo automatico, tocca <strong>"🔄 Verifica adesso"</strong> per aggiornare subito la data di scadenza mostrata. Un problema temporaneo del server non blocca mai l'app.</li>
+          <li><strong>Lavorare offline:</strong> l'app funziona senza connessione. Se non ti connetti da più di 7 giorni, alla successiva apertura con rete l'app ricontrolla la licenza. Dopo la scadenza, senza connessione, puoi continuare per un massimo di 14 giorni; oltre, serve il rinnovo.</li>
           <li><strong>Avviso di scadenza:</strong> quando mancano meno di 30 giorni alla scadenza, l'app mostra un avviso discreto e richiudibile per ricordartelo, finché la chiave non viene rinnovata.</li>
-          <li><strong>Cambiare chiave o usare l'app su un altro dispositivo:</strong> tocca <strong>"🔑 Cambia chiave di attivazione"</strong> e inserisci la nuova chiave fornita dall'amministratore (serve connessione internet per la prima attivazione). Anche in questo caso i dati già salvati (cantieri, rapporti, anagrafiche) non vengono toccati.</li>
+          <li><strong>Cambiare chiave o usare l'app su un altro dispositivo:</strong> tocca <strong>"🔑 Cambia chiave di attivazione"</strong> e inserisci la chiave fornita dall'amministratore (serve connessione internet per l'attivazione). I dati già salvati (cantieri, rapporti, anagrafiche) non vengono toccati.</li>
         </ul>
         <p>Se la chiave scade e non viene rinnovata, l'app smette di funzionare finché non viene inserita una chiave valida: per rinnovare, contatta chi ti ha fornito l'app.</p>
       </div>
 
       <div class="help-section" id="privacy">
         <h3>🔒 Privacy e protezione dei dati</h3>
-        <p><strong>Tutti i dati inseriti vengono salvati esclusivamente su questo dispositivo</strong> (in una memoria tecnica del browser chiamata IndexedDB). Nessuna informazione viene trasmessa a server esterni durante l'uso normale dell'app.</p>
+        <p><strong>I dati di lavoro</strong> (cantieri, rapporti, operatori, attrezzature, listino, foto) <strong>restano esclusivamente su questo dispositivo</strong>, in una memoria tecnica del browser chiamata IndexedDB. Non vengono mai inviati ad alcun server.</p>
+        <p><strong>L'unica comunicazione con un server</strong> riguarda la gestione della licenza, sul servizio Cloudflare Workers del produttore:</p>
         <ul>
-          <li><strong>Nessun account, nessun login.</strong> Non è richiesto registrarsi con email o password per usare le funzioni dell'app.</li>
-          <li><strong>Nessuna connessione a server</strong> per il funzionamento quotidiano — l'app lavora completamente offline. Una connessione internet serve solo, occasionalmente, per verificare la licenza (vedi sopra).</li>
+          <li><strong>Cosa viene inviato:</strong> all'attivazione, la chiave che inserisci e un codice casuale che identifica questo dispositivo; nelle verifiche successive, un codice di sessione e lo stesso codice casuale del dispositivo. Nessun dato di cantiere, nessun nome, nessuna posizione.</li>
+          <li><strong>Cosa conserva il server:</strong> la ragione sociale e il referente a cui è intestata la licenza, le date di validità, il numero massimo di dispositivi, i codici casuali dei dispositivi attivati (con data di attivazione e ultima verifica) e, per pochi minuti, l'indirizzo IP per limitare i tentativi ripetuti di attivazione.</li>
+          <li><strong>Nessun account personale:</strong> non serve registrarsi con email o password; l'accesso è regolato dalla chiave di attivazione.</li>
           <li><strong>Fotocamera</strong> — usata solo su richiesta esplicita tua, quando tocchi "＋" per allegare una foto a un rapporto.</li>
           <li>Attenzione: cancellare i "dati del sito" dalle impostazioni del browser (operazione diversa dal pulsante "Cancella cache" dell'app, descritto sopra) rimuove <strong>tutti</strong> i dati inseriti, in modo irreversibile: fai backup regolari — vedi <a href="#backup">Fare un backup</a>.</li>
         </ul>
-        <p style="font-size:13px;color:var(--text2);">Conforme al Regolamento UE 2016/679 (GDPR): nessun dato personale lascia il dispositivo dell'utente durante il normale utilizzo dell'app.<br/>
+        <p style="font-size:13px;color:var(--text2);">Trattamento conforme al Regolamento UE 2016/679 (GDPR): i dati dei tuoi cantieri non lasciano il dispositivo; i soli dati trattati dal server sono quelli necessari alla gestione della licenza, elencati sopra.<br/>
         Titolare: <strong>Lazzaro Serva</strong> · Via Tasso 28 · 84051 Centola (SA) · <a href="http://www.graficaesiti.it" target="_blank" rel="noopener">www.graficaesiti.it</a></p>
+      </div>
+
+      <div class="help-section" id="sicurezza">
+        <h3>🛡️ Sicurezza e segnalazioni (Coordinated Vulnerability Disclosure)</h3>
+        <p>Per segnalare una vulnerabilità o un comportamento anomalo scrivi a: <a href="mailto:sicurezza@graficaesiti.it">sicurezza@graficaesiti.it</a>, indicando app, versione e passi per riprodurre il problema.</p>
+        <ul>
+          <li>Conferma di ricezione entro pochi giorni lavorativi</li>
+          <li>Valutazione della gravità e, se necessario, escalation agli obblighi di notifica dell'art. 14 del Cyber Resilience Act verso ENISA/CSIRT nazionale</li>
+          <li>Rilascio della correzione con priorità proporzionata alla gravità</li>
+          <li>Comunicazione agli utenti tramite il banner di aggiornamento dell'app una volta disponibile la correzione</li>
+        </ul>
+      </div>
+
+      <div class="help-section" id="terze-parti">
+        <h3>🧩 Componenti di terze parti</h3>
+        <ul>
+          <li>Nessuna libreria JavaScript, font o script esterno: l'app è scritta in JavaScript puro e tutti i file sono serviti dallo stesso indirizzo dell'app.</li>
+          <li>Cloudflare Workers — servizio che ospita l'app e gestisce attivazione e verifica delle licenze (vedi <a href="#privacy">Privacy</a>).</li>
+        </ul>
+        <p style="font-size:14px;color:var(--text2);">Elenco aggiornato alla versione 2.7 — vedi anche <code>DEPENDENCIES.md</code> nel repository.</p>
+      </div>
+
+      <div class="help-section" id="condizioni">
+        <h3>⚖️ Condizioni d'uso e responsabilità</h3>
+        <p>L'uso di questa app è soggetto ai <a href="https://www.graficaesiti.it/offerte-pwa/limitazione-responsabilita.html" target="_blank" rel="noopener">Termini e limitazione di responsabilità</a> pubblicati su graficaesiti.it.</p>
+        <p style="font-size:14px;color:var(--text2);">Supporto sicurezza garantito per questa versione fino al 20/12/2031 (minimo 5 anni dal rilascio, salvo diversa indicazione nel CHANGELOG).</p>
       </div>
 
       <div class="help-section" id="play-protect">
@@ -662,6 +697,6 @@
 
 <div id="toast"></div>
 
-<script src="app.js?v=2.6"></script>
+<script src="app.js?v=2.7"></script>
 </body>
 </html>

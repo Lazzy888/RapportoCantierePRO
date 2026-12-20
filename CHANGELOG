@@ -1,3 +1,16 @@
+v2.7 — 20 dicembre 2026
+Allineamento completo alla skill graficaesiti-pwa e al Cyber Resilience Act. Da rilasciare INSIEME al Worker licenze v12.
+- Licenza, contatore dispositivi (C13): ogni chiave è attiva su un numero massimo di dispositivi (di norma 3). Impostazioni → Licenza mostra «Dispositivi attivi: N su M». L'app genera un codice casuale del dispositivo (chiave separata dai backup) e lo invia all'attivazione e alle verifiche. Messaggi dedicati per limite raggiunto e dispositivo disattivato.
+- Licenza, scadenza offline (C14): all'avvio, durante lo splash, verifica forzata se la licenza è scaduta, se l'ultimo controllo ha più di 7 giorni o se l'orologio risulta portato indietro; senza rete si lavora al massimo 14 giorni oltre la scadenza, poi compare il gate. Dopo un rinnovo, una licenza segnalata scaduta si riabilita da sola alla prima apertura online (nessuna reimmissione della chiave).
+- Corretto un difetto: un errore temporaneo del server (server_error, bad_request, ecc.) poteva segnare la sessione come non valida e bloccare l'app al riavvio. Ora solo revoca, scadenza, chiave non trovata, token non valido, dispositivo rimosso e licenza non ancora attiva invalidano la sessione.
+- Dati dell'intestatario (C15/C17): letti solo dalla sessione di licenza, mai dai backup JSON; codice dispositivo e sessione in chiavi localStorage separate, escluse da export/import.
+- Service Worker (§14): esclusioni obbligatorie (origini esterne, /api/*, /admin*), navigazioni network-first con fallback './', './index.html' tolto da ASSETS; manifest con start_url "/" (evita ERR_FAILED all'apertura dell'icona installata e il pannello /admin servito da cache vecchia).
+- Sicurezza: CSP con connect-src 'self' (Worker unico, URL relativi); Permissions-Policy senza camera/geolocalizzazione non usate; escape (esc) di tutti i valori inseriti nei template, immagini accettate solo come data URL image/* (anche da backup importati); file _headers con gli header HTTP reali.
+- Manuale: Privacy riscritta (unica comunicazione col server = gestione licenza, con elenco di cosa viene inviato e conservato); nuove sezioni «Sicurezza e segnalazioni (CVD)», «Componenti di terze parti», «Condizioni d'uso e responsabilità» con data fine supporto; sezione Licenza aggiornata (dispositivi, offline).
+- Splash: scheda autore a tre righe complete (nome, indirizzo, sito).
+- Documentazione CRA aggiunta: DEPENDENCIES.md, RISK-ASSESSMENT.md, VULNERABILITY-LOG.md. README, AUTHORS, RINNOVO-LICENZE.md aggiornati; versioni allineate in tutti i file.
+- Supporto sicurezza garantito per questa versione fino al 20/12/2031 (5 anni dal rilascio, art. 13(8) CRA).
+
 v2.6 — 2 agosto 2026
 - Nuovo frontespizio del Giornale dei Lavori mensile: pagina di copertina dedicata (con interruzione pagina) con dati del cantiere, Committente, Impresa esecutrice, Direttore Lavori/CSE/CSP e riquadri firma "L'Impresa" / "Il Direttore dei Lavori"; attivabile/disattivabile con una nuova checkbox "Includi frontespizio" nella vista Riepilogo.
 - Nuovo campo "Impresa esecutrice" nell'anagrafica cantiere.

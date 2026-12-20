@@ -1,12 +1,12 @@
 // ============================================================
-// Rapporto Cantiere PRO v1.4 — Logica applicativa
+// Rapporto Cantiere PRO v2.7 — Logica applicativa
 // Copyright (c) 2026 Lazzaro Serva - Centola
 // Via Tasso, 28 – 84051 CENTOLA (SA) – Italia
 // http://www.graficaesiti.it/
 // Tutti i diritti riservati – All rights reserved.
 // ============================================================
 
-const APP_VERSION = '2.6';
+const APP_VERSION = '2.7';
 const DB_NAME = 'rapportoCantiereDB';
 const DB_VERSION = 1;
 const STORES = ['cantieri', 'operatori', 'attrezzature', 'listino', 'rapporti'];
@@ -19,6 +19,10 @@ function uuid() {
 }
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+// Immagini: solo data URL di tipo image/* (le foto vengono dal dispositivo ma anche da backup importati)
+function safeImg(src) {
+  return /^data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+\/=]*$/i.test(String(src || '')) ? src : '';
 }
 function fmtEuro(n) { return '€ ' + (Number(n) || 0).toFixed(2).replace('.', ','); }
 function fmtDataIt(iso) {
@@ -33,29 +37,54 @@ function todayIso() { return new Date().toISOString().slice(0, 10); }
 // ============================================================
 // La verifica della chiave e la lista delle licenze vivono nel Worker
 // Cloudflare (mai più chiavi/hash nel codice della PWA). Il client:
-//  1) alla prima attivazione, invia la chiave al Worker (solo in quel
-//     momento, richiede connessione) e riceve un token di sessione +
-//     i dati dell'intestatario (ragione sociale, referente);
+//  1) alla prima attivazione, invia la chiave e l'id casuale del dispositivo
+//     al Worker (solo in quel momento, richiede connessione) e riceve un
+//     token di sessione + i dati dell'intestatario; ogni chiave può essere
+//     attiva su un numero massimo di dispositivi (contatore «N su M»);
 //  2) salva token e dati in localStorage, per funzionare offline;
 //  3) quando c'è connessione, rivalida periodicamente il token in
 //     background (nessuna interruzione per chi sta lavorando);
 //  4) se il Worker segnala che la licenza non è più valida (scaduta,
 //     revocata), lo mostra al prossimo avvio dell'app, non a metà lavoro.
-const WORKER_BASE_URL = 'https://rapporto-cantiere-pro.algoritmosoftware.workers.dev';
-const LICENSE_SESSION_KEY = 'rc_license_session_v2';
-const LICENSE_REVALIDATE_MIN_INTERVAL_MS = 6 * 60 * 60 * 1000; // non più di 1 volta ogni 6 ore
+// Worker unico: la PWA, le API di licenza e il pannello /admin sono sulla STESSA
+// origine, quindi le chiamate usano percorsi relativi (nessun CORS, CSP connect-src 'self').
+const API_BASE = '';
+const LICENSE_SESSION_KEY = 'rc_license_session_v2'; // sessione: token + dati licenza (mai nei backup JSON)
+const DEVICE_ID_KEY = 'rc_device_id_v1';             // C17: id del dispositivo, chiave separata, mai nei backup
+const LICENSE_REVALIDATE_MIN_INTERVAL_MS = 6 * 60 * 60 * 1000;      // rivalidazione in background: max 1 volta ogni 6 ore
+const LICENSE_FORCE_CHECK_AFTER_MS = 7 * 24 * 60 * 60 * 1000;       // C14: all'avvio, verifica forzata se l'ultimo controllo è più vecchio di 7 giorni
+const LICENSE_OFFLINE_GRACE_DAYS = 14;                              // C14: tolleranza offline oltre la scadenza, poi gate
+const LICENSE_START_CHECK_TIMEOUT_MS = 8000;
+// Solo questi motivi invalidano la sessione. Errori transitori (server_error, bad_request,
+// locked, rete assente…) NON bloccano mai l'app: si riprova più tardi.
+const INVALIDATING_REASONS = ['revoked', 'expired', 'not_found', 'invalid_token', 'device_removed', 'not_yet_active'];
 
 function normalizeKey(raw) {
   return String(raw || '').trim().toUpperCase().replace(/[\s-]+/g, '');
 }
 
+function getDeviceId() {
+  try {
+    let id = localStorage.getItem(DEVICE_ID_KEY);
+    if (!id || !/^[A-Za-z0-9_-]{16,64}$/.test(id)) {
+      id = uuid();
+      if (!/^[A-Za-z0-9_-]{16,64}$/.test(id)) id = 'dev-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+      localStorage.setItem(DEVICE_ID_KEY, id);
+    }
+    return id;
+  } catch { return ''; }
+}
+
 function getLicenseSession() {
   try { return JSON.parse(localStorage.getItem(LICENSE_SESSION_KEY)); } catch { return null; }
 }
-function saveLicenseSession(token, license) {
-  localStorage.setItem(LICENSE_SESSION_KEY, JSON.stringify({
-    token, license, lastCheck: Date.now(), pendingInvalid: false
-  }));
+function writeLicenseSession(s) { localStorage.setItem(LICENSE_SESSION_KEY, JSON.stringify(s)); }
+function saveLicenseSession(token, license, opts) {
+  const prev = getLicenseSession();
+  const now = Date.now();
+  // lastOpen: ultimo momento in cui l'app è stata aperta (serve a notare un orologio portato indietro)
+  const lastOpen = opts && opts.resetClock ? now : Math.max((prev && prev.lastOpen) || 0, now);
+  writeLicenseSession({ token, license, lastCheck: now, pendingInvalid: false, lastOpen });
 }
 function clearLicenseSession() { localStorage.removeItem(LICENSE_SESSION_KEY); }
 function markSessionInvalid(reason) {
@@ -63,14 +92,56 @@ function markSessionInvalid(reason) {
   if (!s) return;
   s.pendingInvalid = true;
   s.invalidReason = reason;
-  localStorage.setItem(LICENSE_SESSION_KEY, JSON.stringify(s));
+  writeLicenseSession(s);
+}
+function touchLastOpen(reset) {
+  const s = getLicenseSession();
+  if (!s) return;
+  s.lastOpen = reset ? Date.now() : Math.max(s.lastOpen || 0, Date.now());
+  writeLicenseSession(s);
 }
 
-// Sessione utilizzabile subito (offline): esiste un token salvato e non è
-// stata segnalata come non più valida durante l'ultima rivalidazione.
-function hasUsableLicenseSession() {
-  const s = getLicenseSession();
-  return !!(s && s.token && !s.pendingInvalid);
+// Giorni di scadenza trascorsi (>0 = scaduta da N giorni, <=0 = ancora valida)
+function licenseExpiredDays(l) {
+  if (!l || !l.fine) return 0;
+  return Math.floor((Date.parse(todayIso() + 'T00:00:00Z') - Date.parse(l.fine + 'T00:00:00Z')) / 86400000);
+}
+
+// C14 — Valutazione all'avvio (durante lo splash): decide se entrare o mostrare il gate.
+//  • sessione assente o segnalata non valida → gate (salvo rinnovo nel frattempo: si riprova online)
+//  • licenza scaduta, ultimo controllo > 7 giorni o orologio indietro → verifica forzata online
+//  • senza rete: si entra solo entro 14 giorni dalla scadenza e con orologio coerente
+async function evaluateLicenseAtStart() {
+  let s = getLicenseSession();
+  if (!s || !s.token) return { ok: false, reason: null };
+  if (s.pendingInvalid) {
+    // Una licenza scaduta/non ancora attiva può essere stata rinnovata nel frattempo: un solo tentativo online
+    const retriable = s.invalidReason === 'expired' || s.invalidReason === 'not_yet_active';
+    if (!(retriable && navigator.onLine)) return { ok: false, reason: s.invalidReason };
+    const r = await revalidateLicense({ force: true, silent: true, timeoutMs: LICENSE_START_CHECK_TIMEOUT_MS, ignoreInvalidFlag: true });
+    s = getLicenseSession();
+    if (r !== 'ok') return { ok: false, reason: (s && s.invalidReason) || 'expired' };
+    touchLastOpen(true);
+    return { ok: true };
+  }
+  const l = s.license || {};
+  const now = Date.now();
+  const clockSuspect = !!(s.lastOpen && now < s.lastOpen - 24 * 60 * 60 * 1000);
+  const stale = !s.lastCheck || (now - s.lastCheck) > LICENSE_FORCE_CHECK_AFTER_MS;
+  const needCheck = licenseExpiredDays(l) > 0 || stale || clockSuspect;
+  let verified = false;
+  if (needCheck && navigator.onLine) {
+    const r = await revalidateLicense({ force: true, silent: true, timeoutMs: LICENSE_START_CHECK_TIMEOUT_MS });
+    if (r === 'invalid') { const s2 = getLicenseSession(); return { ok: false, reason: s2 && s2.invalidReason }; }
+    verified = (r === 'ok');
+  }
+  if (!verified) {
+    const cur = getLicenseSession();
+    if (licenseExpiredDays((cur && cur.license) || l) > LICENSE_OFFLINE_GRACE_DAYS) return { ok: false, reason: 'expired' };
+    if (clockSuspect) return { ok: false, reason: 'clock' };
+  }
+  touchLastOpen(verified);
+  return { ok: true };
 }
 
 function formatLockRemaining(ms) {
@@ -110,6 +181,13 @@ function reasonToMessage(reason, extra) {
     case 'revoked': return 'Questa chiave è stata revocata. Contatta l\'amministratore.';
     case 'not_yet_active': return `Questa chiave non è ancora attiva${extra && extra.inizio ? ` (dal ${fmtDataIt(extra.inizio)})` : ''}.`;
     case 'expired': return `Questa chiave è scaduta${extra && extra.fine ? ` il ${fmtDataIt(extra.fine)}` : ''}. Contatta l'amministratore per il rinnovo.`;
+    case 'device_limit': {
+      const d = extra && extra.devices;
+      return `Questa chiave è già attiva sul numero massimo di dispositivi${d ? ` (${d.n} su ${d.max})` : ''}. Chiedi all'amministratore di liberarne uno.`;
+    }
+    case 'device_removed':
+    case 'invalid_token': return 'Questo dispositivo è stato disattivato o la sessione non è più valida. Inserisci di nuovo la chiave di attivazione.';
+    case 'clock': return 'La data e l\'ora del dispositivo sembrano sbagliate (indietro). Correggile e riapri l\'app con la connessione attiva.';
     case 'bad_request': return 'Inserisci una chiave di attivazione.';
     default: return 'Impossibile verificare la chiave. Riprova.';
   }
@@ -133,10 +211,11 @@ async function handleGateSubmit(ev) {
 
   let data;
   try {
-    const res = await fetch(`${WORKER_BASE_URL}/api/activate`, {
+    const res = await fetch(`${API_BASE}/api/activate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ key })
+      cache: 'no-store',
+      body: JSON.stringify({ key, deviceId: getDeviceId() })
     });
     data = await res.json();
   } catch (e) {
@@ -158,41 +237,61 @@ async function handleGateSubmit(ev) {
     return;
   }
 
-  saveLicenseSession(data.token, data.license);
+  saveLicenseSession(data.token, data.license, { resetClock: true });
   unlockApp();
 }
 
-// Rivalidazione in background: silenziosa, non blocca né interrompe l'uso.
-// Se il server conferma la licenza, aggiorna i dati (utile per un rinnovo
-// fatto dall'admin). Se la licenza non è più valida, lo segna solo per il
-// prossimo avvio, senza interrompere un lavoro in corso.
-async function revalidateLicenseInBackground(force) {
+// Rivalidazione: restituisce 'ok' | 'invalid' | 'error' | 'offline' | 'skipped' | 'none'.
+// Solo un esito 'invalid' (motivi in INVALIDATING_REASONS) segna la sessione come non valida,
+// e comunque solo per il prossimo avvio: mai a metà lavoro. Errori transitori: nessun effetto.
+async function revalidateLicense(opts) {
+  const o = opts || {};
   const s = getLicenseSession();
-  if (!s || !s.token) return;
-  if (!navigator.onLine) return;
-  if (!force && s.lastCheck && (Date.now() - s.lastCheck) < LICENSE_REVALIDATE_MIN_INTERVAL_MS) return;
+  if (!s || !s.token) return 'none';
+  if (s.pendingInvalid && !o.ignoreInvalidFlag) return 'none';
+  if (!navigator.onLine) return 'offline';
+  if (!o.force && s.lastCheck && (Date.now() - s.lastCheck) < LICENSE_REVALIDATE_MIN_INTERVAL_MS) return 'skipped';
 
   let data;
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl && o.timeoutMs ? setTimeout(() => ctrl.abort(), o.timeoutMs) : null;
   try {
-    const res = await fetch(`${WORKER_BASE_URL}/api/revalidate`, {
+    const res = await fetch(`${API_BASE}/api/revalidate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token: s.token })
+      cache: 'no-store',
+      body: JSON.stringify({ token: s.token, deviceId: getDeviceId() }),
+      signal: ctrl ? ctrl.signal : undefined
     });
     data = await res.json();
   } catch (e) {
-    return; // offline o server irraggiungibile: si riprova più avanti, nessun allarme
+    return 'error'; // offline o server irraggiungibile: si riprova più avanti, nessun allarme
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 
-  if (data.ok) {
+  if (data && data.ok) {
     saveLicenseSession(s.token, data.license);
     updateLicenseInfoUI();
     checkLicenseExpiryNotice();
-    if (force) showToast('Licenza verificata: dati aggiornati.');
-  } else {
-    markSessionInvalid(data.reason);
-    if (force) showToast('La licenza non è più valida: ' + reasonToMessage(data.reason, data));
+    return 'ok';
   }
+  if (data && INVALIDATING_REASONS.includes(data.reason)) {
+    markSessionInvalid(data.reason);
+    if (!o.silent) showToast('La licenza non è più valida: ' + reasonToMessage(data.reason, data));
+    return 'invalid';
+  }
+  return 'error';
+}
+
+// Compatibilità con le chiamate esistenti (avvio, ritorno online, timer orario, pulsante «Verifica adesso»).
+async function revalidateLicenseInBackground(force) {
+  const r = await revalidateLicense({ force: !!force, silent: !force });
+  if (force) {
+    if (r === 'ok') showToast('Licenza verificata: dati aggiornati.');
+    else if (r === 'offline' || r === 'error') showToast('Impossibile contattare il server: riprova con la connessione attiva.');
+  }
+  return r;
 }
 
 function updateLicenseInfoUI() {
@@ -202,14 +301,16 @@ function updateLicenseInfoUI() {
   const refChip = document.getElementById('licenseReferenteChip');
   const expChip = document.getElementById('licenseExpiryChip');
   const lastChip = document.getElementById('licenseLastCheckChip');
+  const devChip = document.getElementById('licenseDevicesChip');
   if (rsChip) rsChip.textContent = l ? (l.ragioneSociale || '—') : '—';
   if (refChip) refChip.textContent = l ? (l.referente || '—') : '—';
   if (expChip) expChip.textContent = l ? fmtDataIt(l.fine) : '—';
   if (lastChip) lastChip.textContent = s && s.lastCheck ? new Date(s.lastCheck).toLocaleString('it-IT') : '—';
+  if (devChip) devChip.textContent = l && l.devices ? `${l.devices.n} su ${l.devices.max}` : '—';
 }
 
 // Intestazione da inserire nei documenti/PDF esportati, con i dati
-// dell'intestatario della licenza (se disponibili).
+// dell'intestatario della licenza (letti SOLO dalla sessione, mai dai backup).
 function getLicenseHeaderLine() {
   const s = getLicenseSession();
   const l = s && s.license;
@@ -224,13 +325,13 @@ function unlockApp() {
   startApp();
 }
 
-function showGate() {
+function showGate(message) {
   document.getElementById('appShell').classList.add('hidden');
   document.getElementById('licenseGate').classList.remove('hidden');
   document.getElementById('gateOfflineMsg').classList.add('hidden');
   const input = document.getElementById('gateKeyInput');
   input.value = '';
-  showGateMsg('', false);
+  showGateMsg(message || '', !!message);
   input.disabled = false;
   document.getElementById('gateSubmitBtn').disabled = false;
   input.focus();
@@ -424,7 +525,7 @@ function renderCantieri() {
     const isActive = c.id === state.activeCantiereId;
     const nRapporti = state.rapporti.filter(r => r.cantiereId === c.id).length;
     return `
-    <div class="card ${isActive ? 'active-cantiere' : ''}" data-id="${c.id}">
+    <div class="card ${isActive ? 'active-cantiere' : ''}" data-id="${esc(c.id)}">
       <div class="card-row">
         <div>
           <div class="card-title">${esc(c.nome)} ${isActive ? '<span class="chip total">ATTIVO</span>' : ''}</div>
@@ -432,11 +533,11 @@ function renderCantieri() {
           <div class="card-sub">${nRapporti} rapporti registrati</div>
         </div>
         <div class="card-actions">
-          <button class="icon-sm-btn" data-action="edit" data-id="${c.id}">✏️</button>
-          <button class="icon-sm-btn" data-action="del" data-id="${c.id}">🗑️</button>
+          <button class="icon-sm-btn" data-action="edit" data-id="${esc(c.id)}">✏️</button>
+          <button class="icon-sm-btn" data-action="del" data-id="${esc(c.id)}">🗑️</button>
         </div>
       </div>
-      ${!isActive ? `<button class="btn btn-secondary btn-block" style="margin-top:8px;" data-action="select" data-id="${c.id}">Seleziona come attivo</button>` : ''}
+      ${!isActive ? `<button class="btn btn-secondary btn-block" style="margin-top:8px;" data-action="select" data-id="${esc(c.id)}">Seleziona come attivo</button>` : ''}
     </div>`;
   }).join('');
 
@@ -520,28 +621,28 @@ function renderAnagrafiche() {
   if (tab === 'operatori') {
     items = state.operatori;
     renderRow = o => `
-      <div class="card" data-id="${o.id}">
+      <div class="card" data-id="${esc(o.id)}">
         <div class="card-row">
           <div><div class="card-title">${esc(o.nome)}</div><div class="card-sub">${esc(o.mansione || '—')}${o.costoOrario ? ' · ' + fmtEuro(o.costoOrario) + '/h' : ''}</div></div>
-          <div class="card-actions"><button class="icon-sm-btn" data-action="edit" data-id="${o.id}">✏️</button><button class="icon-sm-btn" data-action="del" data-id="${o.id}">🗑️</button></div>
+          <div class="card-actions"><button class="icon-sm-btn" data-action="edit" data-id="${esc(o.id)}">✏️</button><button class="icon-sm-btn" data-action="del" data-id="${esc(o.id)}">🗑️</button></div>
         </div>
       </div>`;
   } else if (tab === 'attrezzature') {
     items = state.attrezzature;
     renderRow = a => `
-      <div class="card" data-id="${a.id}">
+      <div class="card" data-id="${esc(a.id)}">
         <div class="card-row">
           <div><div class="card-title">${a.tipo === 'veicolo' ? '🚚' : '🛠️'} ${esc(a.nome)}</div><div class="card-sub">${a.costoOrario ? fmtEuro(a.costoOrario) + '/h' : 'Costo orario non impostato'}</div></div>
-          <div class="card-actions"><button class="icon-sm-btn" data-action="edit" data-id="${a.id}">✏️</button><button class="icon-sm-btn" data-action="del" data-id="${a.id}">🗑️</button></div>
+          <div class="card-actions"><button class="icon-sm-btn" data-action="edit" data-id="${esc(a.id)}">✏️</button><button class="icon-sm-btn" data-action="del" data-id="${esc(a.id)}">🗑️</button></div>
         </div>
       </div>`;
   } else {
     items = state.listino;
     renderRow = l => `
-      <div class="card" data-id="${l.id}">
+      <div class="card" data-id="${esc(l.id)}">
         <div class="card-row">
           <div><div class="card-title">${esc(l.nome)}</div><div class="card-sub">Costo ${fmtEuro(l.costoUnitario)} / ${esc(l.unita || 'unità')}${l.compensoUnitario ? ' · Compenso ' + fmtEuro(l.compensoUnitario) : ''}</div></div>
-          <div class="card-actions"><button class="icon-sm-btn" data-action="edit" data-id="${l.id}">✏️</button><button class="icon-sm-btn" data-action="del" data-id="${l.id}">🗑️</button></div>
+          <div class="card-actions"><button class="icon-sm-btn" data-action="edit" data-id="${esc(l.id)}">✏️</button><button class="icon-sm-btn" data-action="del" data-id="${esc(l.id)}">🗑️</button></div>
         </div>
       </div>`;
   }
@@ -570,26 +671,26 @@ function openModalAnagrafica(tab, id) {
     const o = id ? state.operatori.find(x => x.id === id) : null;
     titleEl.textContent = o ? 'Modifica operatore' : 'Nuovo operatore';
     body.innerHTML = `
-      <div class="form-group"><label>Nome *</label><input id="anagNome" value="${o ? esc(o.nome) : ''}"/></div>
-      <div class="form-group"><label>Mansione</label><input id="anagMansione" placeholder="Es. Muratore specializzato" value="${o ? esc(o.mansione || '') : ''}"/></div>
-      <div class="form-group"><label>Costo orario (€) — opzionale</label><input type="number" step="0.01" id="anagCosto" value="${o ? o.costoOrario ?? '' : ''}"/></div>`;
+      <div class="form-group"><label>Nome *</label><input id="anagNome" value="${esc(o ? esc(o.nome) : '')}"/></div>
+      <div class="form-group"><label>Mansione</label><input id="anagMansione" placeholder="Es. Muratore specializzato" value="${esc(o ? esc(o.mansione || '') : '')}"/></div>
+      <div class="form-group"><label>Costo orario (€) — opzionale</label><input type="number" step="0.01" id="anagCosto" value="${esc(o ? o.costoOrario ?? '' : '')}"/></div>`;
   } else if (tab === 'attrezzature') {
     const a = id ? state.attrezzature.find(x => x.id === id) : null;
     titleEl.textContent = a ? 'Modifica attrezzatura/veicolo' : 'Nuova attrezzatura/veicolo';
     body.innerHTML = `
-      <div class="form-group"><label>Nome *</label><input id="anagNome" value="${a ? esc(a.nome) : ''}"/></div>
+      <div class="form-group"><label>Nome *</label><input id="anagNome" value="${esc(a ? esc(a.nome) : '')}"/></div>
       <div class="form-group"><label>Tipo</label>
         <select id="anagTipo"><option value="attrezzatura" ${a && a.tipo === 'attrezzatura' ? 'selected' : ''}>Attrezzatura</option><option value="veicolo" ${a && a.tipo === 'veicolo' ? 'selected' : ''}>Veicolo</option></select>
       </div>
-      <div class="form-group"><label>Costo orario (€)</label><input type="number" step="0.01" id="anagCosto" value="${a ? a.costoOrario ?? '' : ''}"/></div>`;
+      <div class="form-group"><label>Costo orario (€)</label><input type="number" step="0.01" id="anagCosto" value="${esc(a ? a.costoOrario ?? '' : '')}"/></div>`;
   } else {
     const l = id ? state.listino.find(x => x.id === id) : null;
     titleEl.textContent = l ? 'Modifica lavorazione' : 'Nuova lavorazione (listino)';
     body.innerHTML = `
-      <div class="form-group"><label>Nome lavorazione *</label><input id="anagNome" value="${l ? esc(l.nome) : ''}"/></div>
-      <div class="form-group"><label>Unità di misura</label><input id="anagUnita" placeholder="mq, m³, kg, cad…" value="${l ? esc(l.unita || '') : ''}"/></div>
-      <div class="form-group"><label>Costo unitario (€) * <span style="font-weight:400;color:var(--text2);">— quanto costa all'azienda</span></label><input type="number" step="0.01" id="anagCosto" value="${l ? l.costoUnitario ?? '' : ''}"/></div>
-      <div class="form-group"><label>Compenso unitario (€) — opzionale <span style="font-weight:400;color:var(--text2);">— quanto viene pagato dal cliente</span></label><input type="number" step="0.01" id="anagCompenso" value="${l ? l.compensoUnitario ?? '' : ''}"/></div>`;
+      <div class="form-group"><label>Nome lavorazione *</label><input id="anagNome" value="${esc(l ? esc(l.nome) : '')}"/></div>
+      <div class="form-group"><label>Unità di misura</label><input id="anagUnita" placeholder="mq, m³, kg, cad…" value="${esc(l ? esc(l.unita || '') : '')}"/></div>
+      <div class="form-group"><label>Costo unitario (€) * <span style="font-weight:400;color:var(--text2);">— quanto costa all'azienda</span></label><input type="number" step="0.01" id="anagCosto" value="${esc(l ? l.costoUnitario ?? '' : '')}"/></div>
+      <div class="form-group"><label>Compenso unitario (€) — opzionale <span style="font-weight:400;color:var(--text2);">— quanto viene pagato dal cliente</span></label><input type="number" step="0.01" id="anagCompenso" value="${esc(l ? l.compensoUnitario ?? '' : '')}"/></div>`;
   }
   openModal('modalAnagrafica');
 }
@@ -648,7 +749,7 @@ function renderRapportiView() {
   const mesi = [...new Set(rapportiCantiere.map(r => meseKey(r.data)))].sort().reverse();
   const sel = document.getElementById('rapportiMeseFiltro');
   const currentSel = sel.value;
-  sel.innerHTML = `<option value="">Tutti i mesi</option>` + mesi.map(m => `<option value="${m}">${meseLabel(m)}</option>`).join('');
+  sel.innerHTML = `<option value="">Tutti i mesi</option>` + mesi.map(m => `<option value="${esc(m)}">${meseLabel(m)}</option>`).join('');
   if (mesi.includes(currentSel)) sel.value = currentSel;
 
   renderRapportiList();
@@ -667,7 +768,7 @@ function renderRapportiList() {
     return;
   }
   wrap.innerHTML = list.map(r => `
-    <div class="card" data-id="${r.id}" data-action="open">
+    <div class="card" data-id="${esc(r.id)}" data-action="open">
       <div class="card-row">
         <div>
           <div class="card-title">${fmtDataIt(r.data)}</div>
@@ -720,9 +821,9 @@ function renderSubOperatori() {
     <div class="sub-item-row" data-idx="${i}">
       <select data-field="operatoreId">
         <option value="">Seleziona operatore…</option>
-        ${state.operatori.map(o => `<option value="${o.id}" ${row.operatoreId === o.id ? 'selected' : ''}>${esc(o.nome)}</option>`).join('')}
+        ${state.operatori.map(o => `<option value="${esc(o.id)}" ${row.operatoreId === o.id ? 'selected' : ''}>${esc(o.nome)}</option>`).join('')}
       </select>
-      <input type="number" step="0.5" min="0" placeholder="Ore" style="max-width:80px;" data-field="ore" value="${row.ore ?? ''}"/>
+      <input type="number" step="0.5" min="0" placeholder="Ore" style="max-width:80px;" data-field="ore" value="${esc(row.ore ?? '')}"/>
       <button type="button" class="icon-sm-btn" data-action="rm">🗑️</button>
     </div>`).join('');
   bindSubList(wrap, 'operatoriPresenti', renderSubOperatori);
@@ -738,9 +839,9 @@ function renderSubLavorazioni() {
     <div class="sub-item-row" data-idx="${i}">
       <select data-field="lavorazioneId">
         <option value="">Seleziona lavorazione…</option>
-        ${state.listino.map(l => `<option value="${l.id}" ${row.lavorazioneId === l.id ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}
+        ${state.listino.map(l => `<option value="${esc(l.id)}" ${row.lavorazioneId === l.id ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}
       </select>
-      <input type="number" step="0.01" min="0" placeholder="Q.tà" style="max-width:80px;" data-field="quantita" value="${row.quantita ?? ''}"/>
+      <input type="number" step="0.01" min="0" placeholder="Q.tà" style="max-width:80px;" data-field="quantita" value="${esc(row.quantita ?? '')}"/>
       <button type="button" class="icon-sm-btn" data-action="rm">🗑️</button>
     </div>`).join('');
   bindSubList(wrap, 'lavorazioniSvolte', renderSubLavorazioni);
@@ -756,9 +857,9 @@ function renderSubAttrezzature() {
     <div class="sub-item-row" data-idx="${i}">
       <select data-field="attrezzaturaId">
         <option value="">Seleziona attrezzatura/veicolo…</option>
-        ${state.attrezzature.map(a => `<option value="${a.id}" ${row.attrezzaturaId === a.id ? 'selected' : ''}>${esc(a.nome)}</option>`).join('')}
+        ${state.attrezzature.map(a => `<option value="${esc(a.id)}" ${row.attrezzaturaId === a.id ? 'selected' : ''}>${esc(a.nome)}</option>`).join('')}
       </select>
-      <input type="number" step="0.5" min="0" placeholder="Ore" style="max-width:80px;" data-field="ore" value="${row.ore ?? ''}"/>
+      <input type="number" step="0.5" min="0" placeholder="Ore" style="max-width:80px;" data-field="ore" value="${esc(row.ore ?? '')}"/>
       <button type="button" class="icon-sm-btn" data-action="rm">🗑️</button>
     </div>`).join('');
   bindSubList(wrap, 'attrezzatureUso', renderSubAttrezzature);
@@ -774,7 +875,7 @@ function renderSubDDT() {
     <div class="sub-item-row" data-idx="${i}" style="flex-wrap:wrap;">
       <input placeholder="Fornitore" data-field="fornitore" value="${esc(row.fornitore || '')}" style="min-width:110px;"/>
       <input placeholder="Materiale" data-field="materiale" value="${esc(row.materiale || '')}" style="min-width:110px;"/>
-      <input type="number" step="0.01" placeholder="Q.tà" data-field="quantita" value="${row.quantita ?? ''}" style="max-width:70px;"/>
+      <input type="number" step="0.01" placeholder="Q.tà" data-field="quantita" value="${esc(row.quantita ?? '')}" style="max-width:70px;"/>
       <input placeholder="Unità" data-field="unita" value="${esc(row.unita || '')}" style="max-width:70px;"/>
       <button type="button" class="icon-sm-btn" data-action="rm">🗑️</button>
     </div>`).join('');
@@ -826,7 +927,7 @@ function renderFotoGrid() {
   rapportoForm.foto.forEach((b64, i) => {
     const div = document.createElement('div');
     div.className = 'photo-thumb';
-    div.innerHTML = `<img src="${b64}"/><button type="button" class="rm" data-idx="${i}">✕</button>`;
+    div.innerHTML = `<img src="${safeImg(b64)}"/><button type="button" class="rm" data-idx="${i}">✕</button>`;
     grid.insertBefore(div, addBtn);
   });
   grid.querySelectorAll('.rm').forEach(btn => btn.addEventListener('click', () => {
@@ -960,7 +1061,7 @@ function openDettaglioRapporto(id) {
 
     ${r.visite && r.visite.length ? `<h3 class="section-title">🧑‍💼 Visite</h3>` + r.visite.map(v => `<div class="card-row"><span>${esc(v.ruolo)} — ${esc(v.nome)}</span><span>${esc(v.note || '')}</span></div>`).join('') : ''}
 
-    ${r.foto && r.foto.length ? `<h3 class="section-title">📷 Foto</h3><div class="photo-grid">` + r.foto.map(b64 => `<div class="photo-thumb"><img src="${b64}"/></div>`).join('') + `</div>` : ''}
+    ${r.foto && r.foto.length ? `<h3 class="section-title">📷 Foto</h3><div class="photo-grid">` + r.foto.map(b64 => `<div class="photo-thumb"><img src="${safeImg(b64)}"/></div>`).join('') + `</div>` : ''}
 
     ${r.noteDL ? `<h3 class="section-title">📝 Note DL</h3><p>${esc(r.noteDL)}</p>` : ''}
     ${r.noteCSE ? `<h3 class="section-title">📝 Note CSE</h3><p>${esc(r.noteCSE)}</p>` : ''}
@@ -1030,7 +1131,7 @@ function performSearch(query) {
 
   resultsEl.innerHTML = matches.map(({ r, text }) => {
     const c = state.cantieri.find(x => x.id === r.cantiereId);
-    return `<div class="search-result" data-id="${r.id}">
+    return `<div class="search-result" data-id="${esc(r.id)}">
       <div class="sr-top"><span>${esc(c ? c.nome : 'Cantiere eliminato')}</span><span>${fmtDataIt(r.data)}</span></div>
       <div class="sr-snippet">${highlightSnippet(text, query)}</div>
     </div>`;
@@ -1075,12 +1176,12 @@ function renderRiepilogo() {
   const prevC = selC.value || state.activeCantiereId || '';
   const prevM = selM.value;
 
-  selC.innerHTML = `<option value="">— seleziona cantiere —</option>` + state.cantieri.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join('');
+  selC.innerHTML = `<option value="">— seleziona cantiere —</option>` + state.cantieri.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('');
   selC.value = prevC;
 
   const rapportiCantiere = state.rapporti.filter(r => r.cantiereId === selC.value);
   const mesi = [...new Set(rapportiCantiere.map(r => meseKey(r.data)))].sort().reverse();
-  selM.innerHTML = mesi.map(m => `<option value="${m}">${meseLabel(m)}</option>`).join('') || `<option value="">—</option>`;
+  selM.innerHTML = mesi.map(m => `<option value="${esc(m)}">${meseLabel(m)}</option>`).join('') || `<option value="">—</option>`;
   if (mesi.includes(prevM)) selM.value = prevM;
 
   computeRiepilogo();
@@ -1245,7 +1346,7 @@ function stampaRapporto(id, includiEconomia = true) {
       r.visite.map(v => `<tr><td>${esc(v.ruolo || '')}</td><td>${esc(v.nome || '')}</td><td>${esc(v.note || '')}</td></tr>`).join('') + `</tbody></table>`;
   }
   if (r.foto && r.foto.length) {
-    html += `<h2 class="pt">Foto</h2><div class="photos">` + r.foto.map(b64 => `<img src="${b64}"/>`).join('') + `</div>`;
+    html += `<h2 class="pt">Foto</h2><div class="photos">` + r.foto.map(b64 => `<img src="${safeImg(b64)}"/>`).join('') + `</div>`;
   }
   if (r.noteDL) html += `<h2 class="pt">Note Direttore Lavori</h2><p>${esc(r.noteDL)}</p>`;
   if (r.noteCSE) html += `<h2 class="pt">Note CSE</h2><p>${esc(r.noteCSE)}</p>`;
@@ -1584,23 +1685,22 @@ function showLicenseValidityToast() {
 const SPLASH_MIN_MS = 3700; // 1700ms base + 2000ms richiesti
 (function boot() {
   const splashStart = Date.now();
+  // C14: la valutazione della licenza parte subito e gira DURANTE lo splash;
+  // il gate compare solo quando lo splash ha finito (§33).
+  const verdictPromise = evaluateLicenseAtStart().catch(() => ({ ok: false, reason: null }));
   const elapsed = Date.now() - splashStart;
   const wait = Math.max(0, SPLASH_MIN_MS - elapsed);
-  setTimeout(() => {
+  setTimeout(async () => {
+    const verdict = await verdictPromise;
     const splash = document.getElementById('splashScreen');
     splash.classList.add('splash-hide');
     setTimeout(() => splash.remove(), 550);
 
-    // Subito dopo lo splash: se sul dispositivo c'è una sessione ancora
-    // utilizzabile (non segnalata come scaduta/revocata dall'ultima
-    // rivalidazione), si entra direttamente e si lavora offline come
-    // sempre; altrimenti si mostra il gate con la richiesta della chiave
-    // (che in quel caso richiede connessione).
-    if (hasUsableLicenseSession()) {
+    if (verdict.ok) {
       document.getElementById('appShell').classList.remove('hidden');
       startApp();
     } else {
-      showGate();
+      showGate(verdict.reason ? reasonToMessage(verdict.reason) : '');
     }
   }, wait);
 })();
